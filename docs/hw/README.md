@@ -6,4 +6,5 @@ sgemu's, and its pages describe them.
 
 - [The video chip](vdp.md): the 315-5124, 315-5246 and 315-5378.
 - [The FM sound chip](fm.md): Yamaha's YM2413.
+- [The controllers](controllers.md): the pad, the Light Phaser, the Paddle and the 3-D glasses.
 - [Starting without a BIOS](boot.md): what a game finds.

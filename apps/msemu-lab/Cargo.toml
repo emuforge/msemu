@@ -1,0 +1,25 @@
+[package]
+name = "msemu-lab"
+description = "The msemu compatibility lab: games run without a window, unattended."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+# For reading a game from a file or a .zip. The same commit as the app's.
+forge-app = { git = "https://github.com/emuforge/forge", rev = "613a05fc160d1d06a8932618812bde548a8cd57d" }
+# The whole lab of a stepped console.
+forge-sweep = { git = "https://github.com/emuforge/forge", rev = "613a05fc160d1d06a8932618812bde548a8cd57d" }
+msemu-core = { path = "../../crates/msemu-core" }
+# How the app reads a game, and finds a Game Gear game by its file's name.
+msemu = { path = "../msemu", default-features = false }
+# What each run leaves of the core beside its record (`core.json`).
+serde_json = "1"

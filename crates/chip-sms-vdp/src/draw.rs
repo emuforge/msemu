@@ -12,7 +12,9 @@
 //! that come after it (guess for the exact dot). The colours are looked up as each dot is drawn,
 //! so a colour or backdrop change shows from the dot it is made on.
 
-use crate::timing::{self, DOTS, FIRST_PIXEL, FLAG_DOT, LATCH_DOT, LINE_DOT, Mode, SPRITE_DOT};
+use crate::timing::{
+    self, COLLISION_DELAY, DOTS, FIRST_PIXEL, FLAG_DOT, LATCH_DOT, LINE_DOT, Mode, SPRITE_DOT,
+};
 use crate::{
     Column, Model, SHOWN_FULL, SHOWN_SHRUNK, SHOWN_WINDOW, TMS_COLOURS, Vdp, Video, WIDTH, lcd,
     sms_colour,
@@ -102,12 +104,12 @@ impl Vdp {
                 }
             }
             LINE_DOT => {
-                // The line counter (MacDonald, section 12): counted down on the picture's lines and
-                // the one after, and loaded from register 10 on the others; when it passes 0 it is
-                // loaded again and the line interrupt is pending. FluBBa's readme puts the line
-                // interrupt at H counter $F3, one Z80 cycle after the frame's, so the count of
-                // line `n` is made at the end of line `n` (our reading).
-                if self.line <= active {
+                // The line counter (MacDonald, section 12): counted down before the picture's
+                // lines and the one after, and loaded from register 10 before the others
+                // (`timing::line_counter_counts`); when it passes 0 it is loaded again and the line
+                // interrupt is pending. FluBBa's readme puts the line interrupt at H counter $F3,
+                // one Z80 cycle after the frame's.
+                if timing::line_counter_counts(self.line, self.lines() as u16, active) {
                     if self.line_counter == 0 {
                         self.line_counter = self.regs[10];
                         self.line_flag = true;
@@ -133,20 +135,27 @@ impl Vdp {
         if picture && shown {
             self.fetch(a, b, mode);
         }
+        // A collision is flagged `COLLISION_DELAY` dots after its dot is drawn (FluBBa's VDP Test,
+        // "Spr col correct HC"), not while the display is off ("No disp, no spr col"), but also on
+        // the lines of the border ("Offscreen Y, col": "sprites that are colliding and offscreen
+        // in top/bottom border still set the collision flag"). Only the 256 dots of a line are
+        // looked at ("Offscreen X, no col"). That the display and the mode are looked at when the
+        // flag is set, and not when the dot is drawn, is a guess.
+        let seen = FIRST_PIXEL + COLLISION_DELAY;
+        let (c0, c1) = (a.max(seen), b.min(seen + WIDTH as u16));
+        if c0 < c1
+            && shown
+            && !mode.is_text()
+            && any_hit(&self.hits, usize::from(c0 - seen), usize::from(c1 - seen))
+        {
+            self.collision = true;
+        }
         let x0 = a.max(FIRST_PIXEL);
         let x1 = b.min(FIRST_PIXEL + WIDTH as u16);
         if x0 >= x1 {
             return;
         }
         let (x0, x1) = (usize::from(x0 - FIRST_PIXEL), usize::from(x1 - FIRST_PIXEL));
-        // A collision is flagged as its dot is drawn (FluBBa's readme: "COL flag is set at the
-        // pixel it occurs"), not while the display is off ("No disp, no spr col"), but also on the
-        // lines of the border ("Offscreen Y, col": "sprites that are colliding and offscreen in
-        // top/bottom border still set the collision flag"). Only the 256 dots of a line are looked
-        // at ("Offscreen X, no col").
-        if shown && !mode.is_text() && any_hit(&self.hits, x0, x1) {
-            self.collision = true;
-        }
         if picture {
             self.draw(x0, x1, mode, shown);
         }

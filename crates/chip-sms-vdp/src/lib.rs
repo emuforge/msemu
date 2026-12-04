@@ -393,9 +393,11 @@ impl Vdp {
         self.h_latch
     }
 
-    /// Latches the H counter at `at` (a falling edge on a TH line, as the Light Phaser makes, or
-    /// what the machine's I/O chip does when it is read): the value of the dot that `at` falls in
-    /// ([`h_counter_at_dot`]).
+    /// Latches the H counter at `at`: the value of the dot that `at` falls in
+    /// ([`h_counter_at_dot`]). The machine calls it when a TH line latches: when port $3F takes it
+    /// from 0 to 1 (FluBBa's VDP Test readme: "Setting the TH pin to 0 and then 1 will latch", and
+    /// its test "HC change on TH 0->1"), or when a Light Phaser pulls it low (SMS Power!'s "Light
+    /// Phaser" page).
     pub fn latch_h_counter(&mut self, at: u64) {
         let dot = (at % LINE / 2) as u16;
         self.h_latch = timing::h_counter(dot);
@@ -447,7 +449,7 @@ impl Vdp {
                 if event + 1 >= best {
                     break;
                 }
-                if line <= active {
+                if timing::line_counter_counts(line, lines, active) {
                     if counter == 0 {
                         best = event + 1;
                         break;
@@ -488,6 +490,24 @@ impl Vdp {
             _ => (GG_WIDTH, GG_HEIGHT),
         };
         Picture { pixels: &self.finished[..width * height], width, height }
+    }
+
+    /// The picture as it is being drawn: 256 dots wide on every chip (the Game Gear's too, not its
+    /// window), with as many rows as the mode that is on now has (192, 224 or 240), as
+    /// `0x0BGR` colours like [`Vdp::picture`]'s.
+    ///
+    /// The picture is drawn into one buffer, row by row and dot by dot as the beam goes, so the rows
+    /// above the beam and the dots of its row left of it are this frame's, and the rest are the
+    /// frame before's (or zeros before the first). Only dots that [`Vdp::run_to`] or an access has
+    /// caught up are drawn: a caller that wants the beam at a time catches up to it first. The
+    /// dot at `x` of the beam's row is drawn once the time is past dot `23 + x` of the line (the
+    /// line's dots counted from the V counter's change, `docs/hw/vdp.md`). Lines outside the
+    /// picture (the border) draw nothing. For the Light Phaser, which sees what the beam lights.
+    #[must_use]
+    pub fn drawing(&self) -> Picture<'_> {
+        let (_, active) = self.mode();
+        let height = usize::from(active);
+        Picture { pixels: &self.drawing[..WIDTH * height], width: WIDTH, height }
     }
 
     /// The video memory (for debuggers and tests).

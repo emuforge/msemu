@@ -78,10 +78,10 @@ fn the_h_counter_keeps_the_value_latched_at_its_dot() {
         vdp.latch_h_counter(line + at);
         assert_eq!(vdp.h_counter(line + 600), want, "clock {at}");
     }
-    vdp.latch_h_counter(line + 2 * 317);
-    assert_eq!(vdp.h_counter(0), 0x93);
     vdp.latch_h_counter(line + 2 * 318);
-    assert_eq!(vdp.h_counter(0), 0xE8);
+    assert_eq!(vdp.h_counter(0), 0x93);
+    vdp.latch_h_counter(line + 2 * 319);
+    assert_eq!(vdp.h_counter(0), 0xE9);
     vdp.latch_h_counter(line + 2 * 339);
     assert_eq!(vdp.h_counter(0), 0xF3);
 }
@@ -135,26 +135,27 @@ fn ie0_acts_as_a_switch_on_a_pending_frame_interrupt() {
     assert!(!rig.vdp.int(rig.t));
 }
 
-/// The lines whose end brings a line interrupt in one frame, with register 10 = `every`.
+/// The lines whose end brings a line interrupt in one frame, with register 10 = `every` (261 is
+/// the end of the frame before the one looked at).
 fn line_interrupts(every: u8) -> Vec<u64> {
     let mut rig = Rig::new(Model::Sms2, Video::Ntsc);
     rig.reg(10, every);
     rig.reg(0, 0x16);
-    // A frame to load the counter in the border, then one to look at.
+    // A frame to load the counter in the border, then one to look at, from its last line before.
     let frame = rig.vdp.frame_length();
     let mut lines = Vec::new();
-    rig.vdp.read_status(frame);
-    let mut t = frame + 1;
+    rig.vdp.read_status(frame - LINE);
+    let mut t = frame - LINE + 1;
     loop {
         let next = rig.vdp.next_int(t);
-        if next >= 2 * frame {
+        if next >= 2 * frame - LINE {
             break;
         }
         let mut before = rig.vdp.clone();
         assert!(next == t || !before.int(next - 1));
         assert!(rig.vdp.int(next));
-        lines.push((next - frame) / LINE);
-        assert_eq!((next - frame) % LINE, 681, "at H counter $F3");
+        lines.push(next % frame / LINE);
+        assert_eq!(next % LINE, 681, "at H counter $F3");
         rig.vdp.read_status(next);
         t = next + 1;
     }
@@ -162,11 +163,15 @@ fn line_interrupts(every: u8) -> Vec<u64> {
 }
 
 #[test]
-fn the_line_interrupt_comes_every_n_plus_1_lines_in_the_picture_and_the_line_after() {
-    assert_eq!(line_interrupts(0), (0..=192).collect::<Vec<_>>());
-    assert_eq!(line_interrupts(9), (0..=192).filter(|l| l % 10 == 9).collect::<Vec<_>>());
-    assert_eq!(line_interrupts(191), vec![191]);
-    assert_eq!(line_interrupts(192), vec![192]);
+fn the_line_interrupt_comes_every_n_plus_1_lines_from_the_end_of_line_n_minus_1() {
+    // With N = 0, at the end of the line before each of lines 0 to 192: the V counter that a
+    // handler reads is the line's (FluBBa's VDP Test, "Line IRQ VCount").
+    let every_line: Vec<u64> = [261].into_iter().chain(0..=191).collect();
+    assert_eq!(line_interrupts(0), every_line);
+    assert_eq!(line_interrupts(9), (0..=191).filter(|l| l % 10 == 8).collect::<Vec<_>>());
+    assert_eq!(line_interrupts(0x61), vec![0x60]);
+    assert_eq!(line_interrupts(191), vec![190]);
+    assert_eq!(line_interrupts(192), vec![191]);
     assert!(line_interrupts(193).is_empty());
 }
 
@@ -178,7 +183,7 @@ fn a_write_to_register_10_waits_for_the_counter_to_be_loaded() {
     rig.t = rig.vdp.frame_length() + at_line(2);
     rig.status();
     rig.reg(10, 0);
-    assert_eq!(rig.vdp.next_int(rig.t), rig.vdp.frame_length() + at_line(9) + 681);
+    assert_eq!(rig.vdp.next_int(rig.t), rig.vdp.frame_length() + at_line(8) + 681);
 }
 
 /// A small random number generator, so that the test is the same each time.

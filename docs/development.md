@@ -44,3 +44,60 @@ dependencies, for now.
 
 It is the Markdown in `docs/`, and emuforge.org makes the pages. The harness says
 [how it is written](https://github.com/emuforge/harness/blob/main/guides/documentation.md).
+
+## The lab
+
+`msemu-lab` runs games without a window, each in its own process, as forge's lab of stepped consoles
+does (`apps/msemu-lab/README.md` says what a run is, and which games it runs). It only reads games, and
+runs only those in its `games.tsv`, of the Master System, Mark III and Game Gear.
+
+```
+cargo build --release -p msemu-lab
+target/release/msemu-lab sweep SMS-FOLDER GG-FOLDER --jobs 8 --out DIR   # each game for 60 of the console's seconds
+target/release/msemu-lab summary --out DIR                 # how far they got, failures by cause
+target/release/msemu-lab boards --out DIR                  # the cartridges whose mapper is not Sega's
+target/release/msemu-lab steady GAME --seconds 30          # the same each time, and from a savestate?
+target/release/msemu-lab identify FILE                     # what identifies a game, for games.tsv
+```
+
+The harness runs it the same way (`./harness library sms FOLDER`, then `./harness sweep msemu`). It
+has one folder for each console's id, so a second folder, such as the Game Gear's, is named after it:
+`./harness sweep msemu GG-FOLDER --jobs 8`. A run's folder has `core.json` beside its record: the hash
+of the state at every second, and the console, header and mapper that were found. `boards` reads them
+out, for the table in `crates/msemu-core/src/cartridge.rs`. What identifies a game is
+`msemu_core::lab::identify`, the SHA-1 of its data, which the table is keyed by too.
+
+## Test programs
+
+Some tests run public test programs that are not in the repository, from the folder that `SEGA8_TESTS`
+names (locally `~/emuforge/sega8-bench/tests/`). Without it, they say "Not run" and pass. Each is fetched
+by hand, once, into its own folder:
+
+| Folder | Program | Where, version | License | Hashes |
+|---|---|---|---|---|
+| `zexall-sms/0.21/` | ZEXDOC and ZEXALL for the Master System (Frank Cringle's exerciser, ported by J.G. Harston, Brett K, Eric R. Quinn, Maxim and others) | <https://github.com/maxim-zhao/zexall-sms>, release `v0.21` (tag `8bfcd2ca594fa95c8dd7be33da64043b706e5480`), `ZEXALL-SMS-0.21.zip`, unpacked | GPL-2.0: run only, never committed | zip SHA-256 `704e39402516fba832b923395c7579b617896e1f00d2f036696342ab4b5fde7c`; SHA-1 `zexdoc.sms` `23e895db089b03d11ea7b448e3f61c4b427279b1`, `zexall.sms` `3cdb58bfe62d5374fd8d7cd3df35c2b4f806924c` |
+| `vdptest/1.31/` | FluBBa's SMS VDP Test | <https://www.smspower.org/Homebrew/SMSVDPTest-SMS>, `SMSVDPTest-SMS-1.31.zip`, unpacked | none stated: run only, never committed | zip SHA-256 `6b8f113e54c084d542ae2f87951451724b4dfa85eae95f3b9a5121e6b1bd1179`; SHA-1 `VDPTEST.sms` `1c0eff6a26ce5aab5a89ec55b21e586540d9fc75` |
+
+```
+mkdir -p $SEGA8_TESTS/zexall-sms && cd $SEGA8_TESTS/zexall-sms
+curl -LO https://github.com/maxim-zhao/zexall-sms/releases/download/v0.21/ZEXALL-SMS-0.21.zip
+unzip ZEXALL-SMS-0.21.zip -d 0.21
+
+SEGA8_TESTS=... cargo test --release -p msemu-core --test zexall -- --nocapture   # about 80 s
+SEGA8_TESTS=... cargo test --release -p msemu-core --test vdptest                 # a few seconds
+```
+
+- `tests/zexall.rs` runs both programs on a Master System to their end, 74 and 88 minutes of the
+  console's time, and reads what they write as text to the cartridge's RAM (its battery). Every one of
+  their 79 CRCs is the one recorded on a Master System, and the flags after `SCF` and `CCF` are the same
+  every time. In a debug build they would take too long and say "Not run".
+- `tests/vdptest.rs` drives the VDP Test with the pad and reads its result pages from the picture.
+  `docs/hw/vdp.md`, "Testing on the whole machine", says what it finds, and the test lists the rows that
+  do not pass yet, with the reason for each.
+
+The ZEXALL programs print in the TMS9918's text mode when Down is held as they start (their README);
+on the Master System and the Master System II that page looks right too (looked at by eye).
+
+Other test cartridges that were looked at and not used: sverx's SMS Test Suite (no license; its tests
+are for eyes and ears), maxim-zhao's sdsc-console-tester (no license; it tests a debug console, not a
+chip). No public test cartridge with a license was found for the YM2413 or the SN76489 alone.

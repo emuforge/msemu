@@ -47,13 +47,19 @@ a line looks like this:
 | 0 | $F4 | the V counter changes |
 | 1 | $F5 | the frame flag and the overflow flag can be read from here |
 | 23 to 278 | $00 to $7F | the 256 dots of the picture |
-| 279 | $80 | the sprites of the next line are looked up (a guess) |
-| 317, 318 | $93, $E8 | the H counter jumps |
+| 35 to 290 | $06 to $85 | a collision of the picture's dots 0 to 255 can be read, 12 dots after it is drawn |
+| 291 | $86 | the sprites of the next line are looked up (a guess) |
+| 318, 319 | $93, $E9 | the H counter jumps |
 | 339 | $F3 | the frame interrupt goes out; the X scroll of the next line is taken |
 | 340 | $F3 | the line counter counts, and the line interrupt goes out |
 
 The readme gives the events in "HClock" numbers (-18, -17, -16 and -15) that only fit its own H
 counter values when they are read as Z80 cycles. That reading is ours.
+
+The H counter has 9 bits and the top 8 are read (MacDonald, section 11), so each value lasts two
+dots: $00 to $93, then $E9 to $FF, as the TMS9918A's counter does. The readme's HClock range, -47 to
+294, would give $93 and $E8 one dot each; the VDP Test's "HCounter correct" fails with that and
+passes with this.
 
 ## Ports
 
@@ -88,11 +94,15 @@ counter values when they are read as Z80 cycles. That reading is ours.
 - **The frame interrupt** goes out at the end of the first line after the picture (line 192, 224 or
   240), and the frame flag can be read about 3 Z80 cycles later, just after the V counter becomes
   $C1 (or $E1, $F1). Register 1's bit 5 lets it reach `/INT`, and acts at once while the flag is set.
-- **The line interrupt** comes from a counter. On the picture's lines and the line after, it counts
-  down at the end of each line; when it passes 0 it is loaded from register 10 and the line
-  interrupt is pending. On the other lines it is loaded from register 10. So with register 10 = N
-  the interrupt comes at the end of lines N, 2N + 1 and so on. Register 0's bit 4 lets it reach
-  `/INT`.
+- **The line interrupt** comes from a counter. MacDonald says that it counts down "on lines 0-191
+  and 192" and is loaded from register 10 "on lines 193-261", and that the frame interrupt comes
+  "on line $C1". As the frame interrupt comes at $F3 just before the V counter becomes $C1, an
+  event at $F3 belongs to the line that comes next. So the counter counts at the end of the line
+  before each of lines 0 to 192, and is loaded at the end of the others; when it passes 0 it is
+  loaded again and the line interrupt is pending. With register 10 = N the interrupt comes at the
+  end of lines N - 1, 2N and so on, and a handler reads the V counter as N, which is what the VDP
+  Test's "Line IRQ VCount" wants (it fails with the count a line later). Register 0's bit 4 lets it
+  reach `/INT`.
 
 ## Modes
 
@@ -124,7 +134,9 @@ Register 0's bit 2 (M4) chooses Sega's mode 4. Without it the chip has the TMS99
   in 192-line mode only. Register 1's bit 1 makes them 8 x 16 (two tiles), its bit 0 doubles their
   dots, and register 0's bit 3 moves them 8 dots left. They do not go round at the sides. The first
   in the table shows over the others, and two dots of sprites on one place set the collision flag,
-  as the dot is drawn. A tile with priority hides sprites except where its colour is 0.
+  12 dots after that dot is drawn: the VDP Test's readme says of "Spr col correct HC" that
+  "colliding pixels at xpos 0x83 gives a HCount of (second) 0x47", dot 166, and x = $83 is drawn at
+  dot 154. 11 dots would pass the test too. A tile with priority hides sprites except where its colour is 0.
 - **The 315-5124's quirks.** Some unused register bits are ANDed with the addresses that the chip
   makes: register 2's bit 0 with the name table's row (the lower rows repeat the upper ones when it
   is clear), register 3 and register 4's low bits with the tile addresses, register 5's bit 0 with
@@ -173,6 +185,13 @@ machine tells the crate with `Vdp::set_sms_mode`.
 - **Overflow and collision in the border.** FluBBa's test found that sprites in the border still
   collide and do not overflow. msemu looks sprites up on every line by the V counter, flags overflow
   only on the picture's lines, and flags collisions on all of them.
+- **Why the collision flag lags.** The VDP Test puts the flag at H counter $47 for a collision at
+  x = $83; its readme also says that the flag "is set at the pixel it occurs". Both hold if the
+  picture starts 12 dots later against the H counter than MacDonald's table (measured on a Genesis)
+  has it. msemu keeps the picture where the table has it and delays the flag; nothing that was run
+  tells the two apart.
+- **Three timing rows of the VDP Test** fail (below). In each the documents and the test disagree,
+  so msemu follows the documents.
 - **The power-on state** of registers, memories and counters: zeros.
 - **A change of height in the middle of a frame:** the V counter follows the new height from that
   line on.
@@ -184,4 +203,31 @@ machine tells the crate with `Vdp::set_sms_mode`.
 FluBBa's `VDPTEST.sms` checks most of the above on a Master System. It needs a Z80 that passes
 ZEXDOC and exactly 228 cycles a line, so it runs on msemu as a game, not inside the crate. It is
 kept, not committed, in `vdptest/1.31/` of the folder that `SEGA8_TESTS` names (the crate's
-`README.md` has its hashes).
+`README.md` has its hashes). `crates/msemu-core/tests/vdptest.rs` drives its "SMS VDP Test" with
+the pad on the Master System, the Master System II and the Japanese one, on NTSC and PAL, and reads
+every row of its three result pages from the picture. On the Game Gear, whose screen shrinks the
+picture, the pages were looked at by eye and show the same.
+
+- **The data page** (19 rows): all "Ok." on every console.
+- **The misc page** (16 rows) and **the sprite page** (20 rows): all "Ok." but these.
+  - "HC change on TH 0->1", "VCounter chg time", "HCounter mirrors" and "Spr col correct HC", and
+    the X scroll page's column, which bends at line 113: msemu-core latches the H counter when TH
+    falls as port $3F sets it, and the readme says when it rises ("Setting the TH pin to 0 and then
+    1 will latch"). With the latch on the rise, all five pass (tried on a copy of the core).
+  - "VINT flag HCount" and "Spr ovr correct HC": they pass when the frame and overflow flags can be
+    read one Z80 cycle earlier, in the same cycle as the V counter's change. The readme puts them
+    one cycle after it ($F5 against $F4), as msemu does.
+  - "Frame IRQ HCount" and "Line IRQ HCount": the interrupts are where the readme puts them ($F3).
+    No place of the frame interrupt from 15 dots earlier to 2 later makes the first pass, nor does
+    moving the Z80's clock against the VDP's by one or two of the VDP's clocks. The second passes
+    with the line interrupt at dot 2 of the next line ($F5), 4 dots later than the readme says, and
+    at no other place from dot 330 to dot 10 of the next line. What they measure is not known
+    without the test's source, which is not read.
+- **The X scroll page** ("Column should be straight") shows one checked column at x = 16 to 23 from
+  top to bottom, straight once TH latches on the rise. The readme speaks of a second column for the
+  name table; this page shows none.
+- **"HCount timing & more"** shows the H counter of the frame interrupt's handler as $7E ("should
+  be between $7D & $80") and of the line interrupt's as $81 ("between $83 & $86").
+- **"Register Startup Values"** shows SP, AF, BC, DE, HL, IX, IY and the second set as $FFFF, IR as
+  $0009, IFF2 as 0, the V counter as 0 and the H counter as $5F, from msemu's start without a BIOS
+  (`boot.md`); the program gives no values to compare them with.

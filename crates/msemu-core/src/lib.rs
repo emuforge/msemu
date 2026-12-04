@@ -15,6 +15,9 @@
 pub mod bus;
 pub mod cartridge;
 pub mod input;
+pub mod lab;
+pub mod paddle;
+pub mod phaser;
 
 use chip_sms_vdp::{LINE, Model, Picture, Vdp};
 use chip_sn76489::{DIVIDER, Kind as PsgKind, Psg};
@@ -24,6 +27,7 @@ use forge_state::{StateIo, Stateful};
 
 pub use cartridge::{Cartridge, Error, Made, Mapper};
 pub use chip_sms_vdp::Video;
+pub use input::Device;
 
 use crate::bus::{Bus, VDP_CLOCKS};
 
@@ -90,6 +94,15 @@ impl Console {
             Some(Made::GgExport) => Self::GameGear,
         }
     }
+}
+
+/// One of the two eyes, for the 3-D glasses.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Eye {
+    /// The left one: the glasses got 1 in bit 0.
+    Left,
+    /// The right one: the glasses got 0 in bit 0.
+    Right,
 }
 
 /// What has to be the same for two runs to be the same.
@@ -166,7 +179,10 @@ impl Machine {
             vdp,
             psg: Psg::new(PsgKind::Sega),
             fm: console.fm().then(|| Opll::new(PATCHES)),
-            pads: input::Pads::default(),
+            ports: input::Ports::default(),
+            sensed: 0,
+            sampled: [128; 2],
+            glasses: None,
             memory_control: BOOT_MEMORY_CONTROL,
             audio_control: 0,
             // MacDonald's power-on values of ports $01 to $05 (SURVEY, section 4).
@@ -204,10 +220,10 @@ impl Machine {
         if let Some(fm) = &mut self.bus.fm {
             fm.clear();
         }
-        self.bus.pads.set(held);
+        self.bus.ports.set(held);
         // The Master System's pause button is on `/NMI` ("Pause Button"). The Game Gear's Start is
         // read at port $00 in its own mode, and is pause in its Master System mode ("Start Button").
-        let start = self.bus.pads.start();
+        let start = self.bus.ports.start();
         if start && !self.start_held && !self.bus.gg_mode {
             self.cpu.nmi();
         }
@@ -215,6 +231,8 @@ impl Machine {
         let until = self.bus.vdp.frame_end().div_ceil(VDP_CLOCKS);
         self.cpu.run(&mut self.bus, until);
         let now = self.cpu.cycles();
+        // Before the aim can change for the next frame.
+        self.bus.sense(now * VDP_CLOCKS);
         self.bus.vdp.run_to(now * VDP_CLOCKS);
         self.bus.psg.run_to(now);
         if let Some(fm) = &mut self.bus.fm {
@@ -245,6 +263,43 @@ impl Machine {
                 self.mixed.push((psg + fm).clamp(i16::MIN.into(), i16::MAX.into()) as i16);
             }
         }
+    }
+
+    /// Plugs a device into a controller port: 0 for port A (player 1's), 1 for port B. It can be
+    /// done at any time, as on the console. The Game Gear has no controller ports, and ignores
+    /// it.
+    pub fn plug(&mut self, port: usize, device: Device) {
+        self.bus.ports.devices[port] = device;
+    }
+
+    /// What is plugged into a controller port.
+    #[must_use]
+    pub fn plugged(&self, port: usize) -> Device {
+        self.bus.ports.devices[port]
+    }
+
+    /// Where a port's Light Phaser points in the frames that are run next: a dot of the picture
+    /// that [`Machine::picture`] gives, or none (away from the screen). Its trigger is the port's
+    /// button 1 ([`input::button::ONE`]).
+    pub fn aim(&mut self, port: usize, dot: Option<(i32, i32)>) {
+        let on = |(x, y): (i32, i32)| Some((u16::try_from(x).ok()?, u16::try_from(y).ok()?));
+        let width = chip_sms_vdp::WIDTH as u16;
+        self.bus.ports.aim[port] = dot.and_then(on).filter(|&(x, _)| x < width);
+    }
+
+    /// Where a port's paddle knob is in the frames that are run next: 0 all the way anticlockwise,
+    /// 255 all the way clockwise. Its button is the port's button 1 ([`input::button::ONE`]).
+    pub fn turn(&mut self, port: usize, knob: u8) {
+        self.bus.ports.knob[port] = knob;
+    }
+
+    /// Which eye the 3-D glasses would let see the last picture, if the game has written to them
+    /// ($FFF8, "3D Glasses"): what was written last when the picture was finished. A game that
+    /// uses them shows each eye's picture in turn. Nothing shows whether glasses are there, so a
+    /// game that has written there is seen as one that uses them.
+    #[must_use]
+    pub fn eye(&self) -> Option<Eye> {
+        self.bus.glasses.map(|left| if left { Eye::Left } else { Eye::Right })
     }
 
     /// The last picture, as colours `0x0BGR` with four bits each.
@@ -315,5 +370,24 @@ impl Stateful for Machine {
             self.bus.state(io);
             self.start_held.state(io);
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The layout of what the bus keeps after its chips: whether there is FM, ports $3F, $3E and
+    /// $F2, the five link ports, then (from version 2) the time that the Light Phasers were
+    /// looked at to, the export paddles' two reads and the glasses' option of one byte. The machine
+    /// keeps whether Start was held after the bus. The chips' own sections record theirs.
+    #[test]
+    fn the_bus_s_state_is_version_2_and_ends_with_the_ports_and_the_glasses() {
+        let mut machine = Machine::load(&[0; 0x8000], &Settings::default()).expect("it loads");
+        let mut io = StateIo::probe();
+        machine.state(&mut io);
+        let shape = io.shape();
+        assert!(shape.starts_with("MSCOv1{") && shape.contains("MSBSv2{"), "{}", &shape[..40]);
+        assert!(shape.ends_with("}1,1,1,1,1,1,1,1,1,8,1,1,opt(1,)}1,}"));
     }
 }

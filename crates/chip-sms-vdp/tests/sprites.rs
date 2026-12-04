@@ -162,17 +162,19 @@ fn sprite_colour_0_is_transparent_and_does_not_collide() {
 }
 
 #[test]
-fn collision_is_flagged_at_the_dot_where_two_sprites_meet() {
+fn collision_at_x_83_is_seen_from_the_second_dot_of_h_counter_47() {
+    // FluBBa's VDP Test, "Spr col correct HC": "colliding pixels at xpos 0x83 gives a HCount of
+    // (second) 0x47". x = $83 is drawn at dot 23 + $83 = 154; H counter $47 is dots 165 and 166.
     let mut rig = with_sprites(Model::Sms2, &[(99, 0x83), (99, 0x83)]);
     rig.frame();
     rig.t += 10;
     rig.status();
     let line = rig.line_start(100);
-    // x = $83 is drawn at dot 23 + $83, which starts at clock 2 x 154 = 308.
-    let at = line + 2 * (23 + 0x83);
+    assert_eq!(chip_sms_vdp::h_counter_at_dot(165), 0x47);
+    assert_eq!(chip_sms_vdp::h_counter_at_dot(166), 0x47);
     let mut early = rig.vdp.clone();
-    assert_eq!(early.read_status(at) & 0x20, 0);
-    assert_eq!(rig.vdp.read_status(at + 1) & 0x20, 0x20);
+    assert_eq!(early.read_status(line + 2 * 166) & 0x20, 0, "not by dot 165");
+    assert_eq!(rig.vdp.read_status(line + 2 * 166 + 1) & 0x20, 0x20, "in dot 166");
 }
 
 #[test]

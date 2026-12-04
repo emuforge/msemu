@@ -37,10 +37,24 @@ pub const FIRST_PIXEL: u16 = 23;
 /// readme, "VINT flag is set at ... (HCount 0xF5)", "OVR flag is set at ... (HCount 0xF5)").
 pub const FLAG_DOT: u16 = 1;
 
-/// The dot where the sprites of the next line are looked up, right after the picture's last pixel
-/// (guess: MacDonald's "Sega Master System VDP documentation", section 10, says that the table is
-/// parsed "on each scanline" for the next, and no document says when in the line).
-pub const SPRITE_DOT: u16 = FIRST_PIXEL + 256;
+/// How many dots after two sprites' dots are drawn on one place the collision flag can be read.
+///
+/// FluBBa's readme describes his test "Spr col correct HC" as checking "that colliding pixels at
+/// xpos 0x83 gives a HCount of (second) 0x47": a status read in the second dot of H counter $47
+/// (dot 166) sees the flag, one in the first (dot 165) does not. msemu draws x = $83 at dot 154
+/// ([`FIRST_PIXEL`] + $83, which MacDonald's section 11 and the readme's H counter put there), so
+/// the flag comes 12 dots later; 11 would pass the test too (guess between them). The readme's
+/// summary, "COL flag is set at the pixel it occurs", would instead put the picture 12 dots later
+/// against the H counter than MacDonald's table, measured on a Genesis, has it; nothing else that
+/// was run tells the two apart.
+pub const COLLISION_DELAY: u16 = 12;
+
+/// The dot where the sprites of the next line are looked up: right after the last dot whose
+/// collision can still be flagged ([`COLLISION_DELAY`] after the picture's last pixel), as the
+/// look-up replaces what the line's sprites show (guess: MacDonald's "Sega Master System VDP
+/// documentation", section 10, says that the table is parsed "on each scanline" for the next, and
+/// no document says when in the line).
+pub const SPRITE_DOT: u16 = FIRST_PIXEL + 256 + COLLISION_DELAY;
 
 /// The dot of H counter $F3 at the end of a line: the frame interrupt goes out, the X scroll of the
 /// next line is latched (FluBBa's readme: "VINT occur at ... (HCount 0xF3)", "XScroll is latched
@@ -53,13 +67,33 @@ pub const LATCH_DOT: u16 = 339;
 /// occur at HClock -17 (HCount 0xF3)", one Z80 cycle after the frame interrupt.
 pub const LINE_DOT: u16 = 340;
 
-/// The H counter at a dot: HClock is the dot less 23 up to 294, and runs on from -47 after that;
-/// the counter is HClock divided by 2, in 8 bits (FluBBa's readme). MacDonald's section 11 gives
-/// the same runs, $00 to $7F over the picture and $E9 to $FF before it, measured on a Genesis.
+/// Whether the line counter counts down at the end of `line` (at [`LINE_DOT`]), rather than being
+/// loaded from register 10.
+///
+/// MacDonald (section 12) says that it counts "on lines 0-191 and 192" (of a 192-line picture) and
+/// is loaded "on lines 193-261", and that the frame interrupt comes "on line $C1". The frame
+/// interrupt comes at H counter $F3 (FluBBa's readme), just before the V counter changes to $C1, so
+/// an event at $F3 is "on" the line whose V counter comes next. Read the same way, the counter
+/// counts at the end of the line before each of lines 0 to 192, and is loaded at the end of the
+/// line before each of lines 193 to 261. So with register 10 = N, the first line interrupt comes at
+/// the end of line N - 1, and its handler reads the V counter as N: what FluBBa's test "Line IRQ
+/// VCount" wants on a Master System (it passes with this, and fails with the count one line later).
+#[must_use]
+pub fn line_counter_counts(line: u16, lines: u16, active: u16) -> bool {
+    (line + 1) % lines <= active
+}
+
+/// The H counter at a dot: HClock is the dot less 23 up to 295, and runs on from -46 after that;
+/// the counter is HClock divided by 2, in 8 bits (FluBBa's readme). The counter has 9 bits, of
+/// which the top 8 are read (MacDonald, section 11), so every value lasts two dots: $00 to $93,
+/// then $E9 to $FF, as the TMS9918A's counter runs 0 to 295 and then 466 to 511 (Sergio Maggi's
+/// 1978 timing diagram, in sgemu's `docs/hw/vdp.md`). The readme's range "-47 -> 294" is one dot
+/// off at both ends from that: read with it, $93 and $E8 would last one dot each, and FluBBa's
+/// test "HCounter correct" fails.
 #[must_use]
 pub fn h_counter(dot: u16) -> u8 {
     let dot = i32::from(dot);
-    let hclock = if dot <= 317 { dot - 23 } else { dot - 365 };
+    let hclock = if dot <= 318 { dot - 23 } else { dot - 365 };
     (hclock >> 1) as u8
 }
 
@@ -159,13 +193,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_h_counter_runs_from_f4_through_93_and_from_e8_in_a_line() {
+    fn the_h_counter_runs_from_f4_through_93_and_from_e9_in_a_line_two_dots_a_value() {
         assert_eq!(h_counter(0), 0xF4);
         assert_eq!(h_counter(FIRST_PIXEL), 0x00);
         assert_eq!(h_counter(FIRST_PIXEL + 255), 0x7F);
-        assert_eq!(h_counter(317), 0x93);
-        assert_eq!(h_counter(318), 0xE8);
+        assert_eq!((h_counter(317), h_counter(318)), (0x93, 0x93));
+        assert_eq!((h_counter(319), h_counter(320)), (0xE9, 0xE9));
         assert_eq!(h_counter(341), 0xF4);
+        for value in (0x00..=0x93).chain(0xE9..=0xFF) {
+            let dots = (0..DOTS).filter(|&dot| h_counter(dot) == value).count();
+            assert_eq!(dots, 2, "{value:02X}");
+        }
         assert_eq!(h_counter(LATCH_DOT), 0xF3);
         assert_eq!(h_counter(FLAG_DOT), 0xF5);
     }

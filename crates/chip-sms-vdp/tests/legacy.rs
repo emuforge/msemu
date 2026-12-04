@@ -98,6 +98,11 @@ fn tis_sprites_show_four_on_a_line_and_flag_the_fifths_number() {
     }
     table.push(0xD0);
     rig.write(0x1B00, &table);
+    // The first frame looked the sprites up while the table was being written: its flags go, and
+    // the frame flag, which keeps the fifth sprite flag from being set (TI data manual, 2.3.3).
+    rig.frame();
+    rig.t = rig.line_start(194);
+    rig.status();
     let p = rig.frame();
     assert_eq!(px(&p, 60, 50), colour(0x3F));
     assert_eq!(px(&p, 80, 50), colour(0x00), "the fifth is not drawn");

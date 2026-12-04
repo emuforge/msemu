@@ -277,3 +277,44 @@ fn a_name_table_write_in_the_middle_of_a_line_changes_the_columns_read_after_it(
         assert_eq!(px(&p, 160, 65), bg(1));
     }
 }
+
+#[test]
+fn the_picture_being_drawn_is_this_frames_above_the_beam_and_the_last_ones_below() {
+    let mut rig = Rig::mode4(Model::Sms2, Video::Ntsc);
+    // The frame before: background colour 0 is $33.
+    rig.cram(0, &[0x33]);
+    rig.frame();
+    // This frame: background colour 0 is $11 from its start, and $22 from about x = 20 of line 100.
+    rig.cram(0, &[0x11]);
+    rig.t = rig.line_start(100) + 2 * (23 + 20) - 2 * STEP;
+    rig.cram(0, &[0x22]);
+    // The beam at x = 30 of line 120.
+    let beam = rig.line_start(120) + 2 * (23 + 30);
+    rig.vdp.run_to(beam);
+    let drawing = rig.vdp.drawing();
+    assert_eq!((drawing.width, drawing.height), (256, 192));
+    let p = drawing.pixels;
+    assert_eq!(px(p, 0, 0), colour(0x11));
+    assert_eq!(px(p, 255, 99), colour(0x11));
+    assert_eq!((px(p, 5, 100), px(p, 100, 100)), (colour(0x11), colour(0x22)));
+    assert_eq!(px(p, 255, 119), colour(0x22));
+    assert_eq!(px(p, 29, 120), colour(0x22), "left of the beam");
+    assert_eq!(px(p, 30, 120), colour(0x33), "the frame before");
+    assert_eq!(px(p, 0, 191), colour(0x33));
+    // The finished picture is still the frame before.
+    assert!(rig.vdp.picture().pixels.iter().all(|&c| c == colour(0x33)));
+}
+
+#[test]
+fn the_game_gears_picture_being_drawn_is_256_dots_wide() {
+    let mut rig = Rig::mode4(Model::GameGear, Video::Ntsc);
+    rig.frame();
+    let drawing = rig.vdp.drawing();
+    assert_eq!((drawing.width, drawing.height, drawing.pixels.len()), (256, 192, 256 * 192));
+    let picture = rig.vdp.picture();
+    assert_eq!((picture.width, picture.height), (160, 144));
+    // 224 lines on the 315-5378: as many rows.
+    rig.reg(0, 0x06);
+    rig.reg(1, 0x50);
+    assert_eq!(rig.vdp.drawing().height, 224);
+}
