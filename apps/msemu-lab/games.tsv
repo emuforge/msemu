@@ -3,7 +3,8 @@
 # Retail games only (the harness's guides/rules.md): those licensed by Sega, Tec Toy's in Brazil
 # among them. Prototypes, betas, demos, unlicensed and aftermarket games, later re-releases (Virtual
 # Console, collections, the Mega Drive 4's and the Master System Evolution's built-in games),
-# programs and test cartridges are not here. Files with the same data are one release, named by
+# programs (the Game Gear's "GG Portrait" photo programs too, as the owner decided) and test
+# cartridges are not here. Files with the same data are one release, named by
 # all their regions. It has no game data.
 # The Master System and Mark III. A `.sms` file runs on the console that its header is for.
 2012763dc08dedc68af8538698bd66618212785d	20-em-1	brazil-2012763d	20 em 1			
@@ -560,8 +561,6 @@ ec2f11e28bff47d149df1987673f80da08c1af6d	garou-densetsu-special-gg	japan-ec2f11e
 dc71c749c4a78e28922e10df645d23cc8289531f	gear-works-gg	usa-dc71c749	Gear Works (Game Gear)			
 5b3e3e3b88079108a4379c2428e70007d62c7b51	george-foremans-ko-boxing-gg	usa-europe-5b3e3e3b	George Foreman's KO Boxing (Game Gear)			
 4c13dc3601a1702692c35eb6c89f0e09ab966f69	gg-aleste-gg	japan-4c13dc36	GG Aleste (Game Gear)			
-cf752897523814951401994c95de299cd42fdb50	gg-portrait-pai-chan-gg	japan-cf752897	GG Portrait - Pai Chan (Game Gear)		GG Portrait - Pai Chen	
-4cbb453663665a06e986a6ab015a041463b48373	gg-portrait-yuuki-akira-gg	japan-4cbb4536	GG Portrait - Yuuki Akira (Game Gear)			
 ddad863406d429acb218c75042d5e5c511bdad4f	global-gladiators-gg	europe-ddad8634	Global Gladiators (Game Gear)			
 ff3e8905635a02eb85556146225020b52506424c	gojira-kaijuu-daishingeki-gg	japan-ff3e8905	Gojira - Kaijuu Daishingeki (Game Gear)			
 b1c4315dc4afe58256f3834cff8e94c6b02bc1b6	gp-rider-gg	japan-b1c4315d	GP Rider (Game Gear)			
