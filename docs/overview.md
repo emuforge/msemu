@@ -14,8 +14,6 @@ credits](../ATTRIBUTION.md) say what each did, and [how it was made](how-it-was-
 
 ## What we added
 
-- **No BIOS is needed.** msemu starts a game itself, as a Japanese Master System or a first Game Gear
-  does, and leaves what the documents say a game finds ([starting without a BIOS](hw/boot.md)).
 - **Its chips are exact to each cycle of the Z80 and each dot of the picture,** and still run late and
   in batches, with tests that the result is the same. The Z80 passes ZEXDOC and ZEXALL with every CRC
   that a Master System gives, and FluBBa's VDP Test shows "Ok." on all but four rows, where it and the
