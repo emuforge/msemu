@@ -55,17 +55,19 @@ runs only those in its `games.tsv`, of the Master System, Mark III and Game Gear
 cargo build --release -p msemu-lab
 target/release/msemu-lab sweep SMS-FOLDER GG-FOLDER --jobs 8 --out DIR   # each game for 60 of the console's seconds
 target/release/msemu-lab summary --out DIR                 # how far they got, failures by cause
-target/release/msemu-lab boards --out DIR                  # the cartridges whose mapper is not Sega's
+target/release/msemu-lab notes --out DIR                   # the cartridges whose mapper is not Sega's
 target/release/msemu-lab steady GAME --seconds 30          # the same each time, and from a savestate?
 target/release/msemu-lab identify FILE                     # what identifies a game, for games.tsv
 ```
 
-The harness runs it the same way (`./harness library sms FOLDER`, then `./harness sweep msemu`). It
-has one folder for each console's id, so a second folder, such as the Game Gear's, is named after it:
-`./harness sweep msemu GG-FOLDER --jobs 8`. A run's folder has `core.json` beside its record: the hash
-of the state at every second, and the console, header and mapper that were found. `boards` reads them
-out, for the table in `crates/msemu-core/src/cartridge.rs`. What identifies a game is
-`msemu_core::lab::identify`, the SHA-1 of its data, which the table is keyed by too.
+The harness runs it the same way (`./harness library sms SMS-FOLDER GG-FOLDER`, then
+`./harness sweep msemu`, which runs both folders). Every command is forge's (`forge-sweep`), and the
+lab says what it needs to know of the consoles. A run's folder has forge's `notes.json` beside its
+record: the hash of the state at every second, and the console, header and mapper that the core
+found. `notes` reads them out, for the table in `crates/msemu-core/src/cartridge.rs`. The Master
+System's pause button is never pressed in a run, as a press could leave the game paused; the Game
+Gear's Start is. What identifies a game is `msemu_core::lab::identify`, the SHA-1 of its data, which
+the table is keyed by too.
 
 ## Test programs
 

@@ -17,10 +17,10 @@ publish = false
 
 [workspace.dependencies]
 # How all state is saved. A pinned commit: forge is not changed from here, and a newer one is a change of this hash.
-forge-state = { git = "https://github.com/emuforge/forge", rev = "0a2604a08616689b9a38064238ac969aa238b489" }
+forge-state = { git = "https://github.com/emuforge/forge", rev = "fb2cf8ad26cffc1c403ca5fabe59fdf64488bf82" }
 # The chips that know no console, in forge.
-forge-sn76489 = { git = "https://github.com/emuforge/forge", rev = "0a2604a08616689b9a38064238ac969aa238b489" }
-forge-z80 = { git = "https://github.com/emuforge/forge", rev = "0a2604a08616689b9a38064238ac969aa238b489" }
+forge-sn76489 = { git = "https://github.com/emuforge/forge", rev = "fb2cf8ad26cffc1c403ca5fabe59fdf64488bf82" }
+forge-z80 = { git = "https://github.com/emuforge/forge", rev = "fb2cf8ad26cffc1c403ca5fabe59fdf64488bf82" }
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

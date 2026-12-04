@@ -2,18 +2,14 @@
 //! Master System, Mark III and Game Gear. See `README.md`.
 #![forbid(unsafe_code)]
 
-mod watch;
-
 use std::path::Path;
 use std::process::ExitCode;
 
-use forge_sweep::{Buttons, Lab, Machine, NotStarted, Picture};
+use forge_sweep::serde_json::{Value, json};
+use forge_sweep::{Buttons, Lab, Machine, NotStarted, Notes, Picture, StartButton};
 use msemu_core::cartridge::BOARDS;
 use msemu_core::input::button;
-use msemu_core::{Console, Machine as Ms, Made, Mapper, Settings};
-use serde_json::{Value, json};
-
-use watch::{Core, Watched};
+use msemu_core::{Console, Machine as Ms, Made, Settings};
 
 /// The ends of the names of games' files: the Master System's, and the Game Gear's.
 const GAMES: &[&str] = &["sms", "gg"];
@@ -50,14 +46,11 @@ fn turn_on(game: &[u8], gg: bool) -> Result<Ms, String> {
 fn start(path: &Path) -> Result<Box<dyn Machine>, NotStarted> {
     let (game, gg) = read(path).map_err(|_| NotStarted::File)?;
     let machine = turn_on(&game, gg).map_err(NotStarted::Game)?;
-    let at_load = machine.cartridge().mapper();
-    Ok(Box::new(Watched::new(Game { machine, at_load })))
+    Ok(Box::new(Game { machine }))
 }
 
 struct Game {
     machine: Ms,
-    /// The mapper when the game was loaded, before it wrote anything.
-    at_load: Mapper,
 }
 
 /// Which buttons of the pad those are. Start is the Master System's pause button and the Game
@@ -108,26 +101,27 @@ impl Machine for Game {
     fn load_state(&mut self, state: &[u8]) -> Result<(), String> {
         self.machine.load_state(state)
     }
-}
 
-impl Core for Game {
-    fn sha1(&self) -> String {
-        self.machine.cartridge().sha1().to_owned()
-    }
-
-    /// The console, the region code of the header, whether the core's table has the cartridge, the
-    /// mapper when it was loaded (the table's, Codemasters' for their header, and otherwise Sega's
-    /// until the first write to the ROM), and the mapper now.
-    fn board(&self) -> Value {
+    /// The console, the region code of the header, whether the core's table has the cartridge, and
+    /// the mapper: when the game was loaded, the table's, Codemasters' for their header, and
+    /// otherwise Sega's until the first write to the ROM. A mapper that is not Sega's is worth a
+    /// look, for the table.
+    fn notes(&self) -> Option<Notes> {
         let cartridge = self.machine.cartridge();
         let in_table = BOARDS.iter().any(|(sha1, _)| *sha1 == cartridge.sha1());
-        json!({
+        let what = json!({
             "console": format!("{:?}", self.machine.console()),
             "header": cartridge.made().map(|made| format!("{made:?}")),
             "in_table": in_table,
-            "mapper_at_load": format!("{:?}", self.at_load),
             "mapper": format!("{:?}", cartridge.mapper()),
-        })
+        });
+        Some(Notes { look: notable(&what), what })
+    }
+
+    /// The Master System's and Mark III's Start is their pause button, and the Game Gear's is a
+    /// Start button, which many games use in menus.
+    fn start_button(&self) -> StartButton {
+        if self.machine.console().game_gear() { StartButton::Start } else { StartButton::Pause }
     }
 }
 
@@ -137,29 +131,8 @@ fn notable(board: &Value) -> bool {
 }
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    watch::note_folder(&args);
-    match args.first().map(String::as_str) {
-        Some("steady") => watch::steady(&LAB, &args[1..]),
-        Some("boards") => watch::boards(&LAB, &args[1..], notable),
-        Some("help" | "--help" | "-h") | None => {
-            let code = forge_sweep::main(&LAB);
-            println!("{EXTRA}");
-            code
-        }
-        _ => forge_sweep::main(&LAB),
-    }
+    forge_sweep::main(&LAB)
 }
-
-/// What this lab has besides forge's commands.
-const EXTRA: &str = "  msemu-lab steady GAME... [--seconds N]
-      whether each game runs the same twice from power on, and from a state
-      saved halfway (20 s unless given)
-  msemu-lab boards [--out DIR] [--all]
-      what the runs found of their boards (core.json): the SHA-1, the run,
-      its outcome, the console, the header's region code, whether the core's
-      table has it, and the mapper when it was loaded and at the end; without
-      --all, only runs whose mapper is not Sega's";
 
 #[cfg(test)]
 mod tests {
@@ -247,30 +220,35 @@ mod tests {
     }
 
     #[test]
-    fn the_board_says_which_mapper_the_first_write_chose() {
-        let machine = turn_on(&counts(), false).unwrap();
-        let at_load = machine.cartridge().mapper();
-        let mut game = Game { machine, at_load };
-        assert!(!notable(&game.board()));
+    fn the_notes_say_which_mapper_the_first_write_chose() {
+        let mut game = Game { machine: turn_on(&counts(), false).unwrap() };
+        let loaded = game.notes().unwrap();
+        assert_eq!((loaded.look, &loaded.what["mapper"]), (false, &json!("Sega")));
         game.run_frame(Buttons::default()).unwrap();
-        let board = game.board();
+        let notes = game.notes().unwrap();
         assert_eq!(
-            (&board["mapper_at_load"], &board["mapper"]),
-            (&json!("Sega"), &json!("Codemasters"))
+            (&notes.what["mapper"], &notes.what["in_table"]),
+            (&json!("Codemasters"), &json!(false))
         );
-        assert_eq!(board["in_table"], false);
-        assert!(notable(&board));
-        assert_eq!(game.sha1(), forge_app::files::game_id(&counts()));
+        assert!(notes.look);
     }
 
     #[test]
-    fn steady_finds_a_game_of_our_own_the_same_each_time() {
+    fn only_the_game_gears_start_is_pressed() {
+        let master_system = Game { machine: turn_on(&counts(), false).unwrap() };
+        let game_gear = Game { machine: turn_on(&counts(), true).unwrap() };
+        assert_eq!(master_system.start_button(), StartButton::Pause);
+        assert_eq!(game_gear.start_button(), StartButton::Start);
+    }
+
+    #[test]
+    fn a_game_of_our_own_does_the_same_each_time_and_from_its_state() {
         let folder = folder("steady");
         let game = folder.join("made.sms");
         std::fs::write(&game, counts()).unwrap();
-        let found =
-            watch::steady(&LAB, &[game.display().to_string(), "--seconds".into(), "4".into()]);
-        assert_eq!(found, ExitCode::SUCCESS);
+        let start = || start(&game).map_err(|why| format!("{why:?}"));
+        let found = forge_sweep::steady(&start, 4).unwrap();
+        assert!(found.is_steady(), "{found}");
         let _ = std::fs::remove_dir_all(folder);
     }
 }
