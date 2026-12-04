@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=msemu
+Comment=Master System and Game Gear emulator
+Exec=msemu %f
+Icon=msemu
+Terminal=false
+Categories=Game;Emulator;

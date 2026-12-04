@@ -1,0 +1,25 @@
+[package]
+name = "msemu"
+description = "msemu's standalone mode: what forge needs to know of the Master System and Game Gear."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = ["activity"]
+# Android's entry point (`android_main`), for this app's own APK. A front end that links several
+# cores into one library has its own, and turns this off (`default-features = false`).
+activity = []
+
+[dependencies]
+# A pinned commit: forge is not changed from here, and a newer one is a change of this hash. The
+# same commit as forge-state's in the workspace.
+forge-app = { git = "https://github.com/emuforge/forge", rev = "613a05fc160d1d06a8932618812bde548a8cd57d" }
+msemu-core = { path = "../../crates/msemu-core" }

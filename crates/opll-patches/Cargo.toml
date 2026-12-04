@@ -1,0 +1,13 @@
+[package]
+name = "opll-patches"
+description = "The YM2413's 15 built-in melodic instruments and 3 rhythm instruments, ported from emu2413 by Mitsutaka Okazaki (MIT)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license = "MPL-2.0 AND MIT"
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

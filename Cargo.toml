@@ -1,0 +1,39 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "apps/*"]
+# An extra has its own workspace and lock file, so that it cannot change what
+# the standard build is made of.
+exclude = ["extras"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+license = "MPL-2.0"
+repository = "https://github.com/emuforge/msemu"
+homepage = "https://emuforge.org/emulators/msemu/"
+# Released as binaries from GitHub, not as crates.
+publish = false
+
+[workspace.dependencies]
+# How all state is saved. A pinned commit: forge is not changed from here, and a newer one is a change of this hash.
+forge-state = { git = "https://github.com/emuforge/forge", rev = "613a05fc160d1d06a8932618812bde548a8cd57d" }
+# The chips that sgemu has too, which know no console. They are in sgemu's repository, beside this one, for now.
+chip-sn76489 = { path = "../sgemu/crates/chip-sn76489" }
+chip-z80 = { path = "../sgemu/crates/chip-z80" }
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+undocumented_unsafe_blocks = "deny"
+
+[profile.dev]
+opt-level = 1
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+debug = "line-tables-only"

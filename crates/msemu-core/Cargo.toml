@@ -1,0 +1,24 @@
+[package]
+name = "msemu-core"
+description = "The Master System / Game Gear as a library: a core that any front end can be built on."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+chip-sms-vdp = { path = "../chip-sms-vdp" }
+chip-sn76489.workspace = true
+chip-ym2413 = { path = "../chip-ym2413" }
+# The built-in instruments: the part that is ported (ATTRIBUTION.md).
+opll-patches = { path = "../opll-patches" }
+chip-z80.workspace = true
+forge-state.workspace = true
+# The SHA-1 of a cartridge's data, which names its board in our table and the title in results.
+sha1_smol = "1"

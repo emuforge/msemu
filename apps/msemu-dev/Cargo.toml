@@ -1,0 +1,18 @@
+[package]
+name = "msemu-dev"
+description = "Runs msemu's core without a window, for developers."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# For reading a game from a file or a .zip. The same commit as the app's.
+forge-app = { git = "https://github.com/emuforge/forge", rev = "613a05fc160d1d06a8932618812bde548a8cd57d" }
+msemu-core = { path = "../../crates/msemu-core" }
