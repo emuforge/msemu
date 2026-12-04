@@ -37,8 +37,8 @@ target/release/msemu-dev run GAME.zip --console smsj          # as a Japanese Ma
 ```
 
 `run` prints the console and mapper that were found, the loudest sample and how many frames had any
-sound. The chips that sgemu has are in its repository beside this one (`../sgemu`), as path
-dependencies, for now.
+sound. The Z80 and the sound chip are forge's (`forge-z80`, `forge-sn76489`), pinned by commit with the
+rest of forge.
 
 ## This documentation
 

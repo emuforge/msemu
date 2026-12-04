@@ -14,11 +14,11 @@ workspace = true
 
 [dependencies]
 chip-sms-vdp = { path = "../chip-sms-vdp" }
-chip-sn76489.workspace = true
+forge-sn76489.workspace = true
 chip-ym2413 = { path = "../chip-ym2413" }
 # The built-in instruments: the part that is ported (ATTRIBUTION.md).
 opll-patches = { path = "../opll-patches" }
-chip-z80.workspace = true
+forge-z80.workspace = true
 forge-state.workspace = true
 # The SHA-1 of a cartridge's data, which names its board in our table and the title in results.
 sha1_smol = "1"

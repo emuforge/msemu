@@ -5,8 +5,8 @@
 //! cycle (the master clock over 5 and over 15), and the sound chips one.
 
 use chip_sms_vdp::Vdp;
-use chip_sn76489::Psg;
 use chip_ym2413::Opll;
+use forge_sn76489::Psg;
 use forge_state::{StateIo, Stateful};
 
 use crate::Console as Kind;
@@ -164,7 +164,7 @@ impl Bus {
     }
 }
 
-impl chip_z80::Bus for Bus {
+impl forge_z80::Bus for Bus {
     fn read(&mut self, address: u16, _at: u64) -> u8 {
         self.memory(address)
     }
@@ -260,7 +260,7 @@ impl chip_z80::Bus for Bus {
                 }
                 self.ports.control = value;
             }
-            // Sega's sound chip has no READY (`chip-sn76489`).
+            // Sega's sound chip has no READY (`forge-sn76489`).
             (1, _) => {
                 self.psg.write(value, at);
             }

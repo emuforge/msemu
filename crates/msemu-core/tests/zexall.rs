@@ -16,7 +16,7 @@
 //! battery, so the tests read the text there, with no window: each test's line ends in "OK", or
 //! shows its CRC and the one recorded on a Master System. ZEXDOC leaves out flags 3 and 5, ZEXALL
 //! checks them too. The flags after `SCF` and `CCF` differ between Z80s, and the programs only show
-//! them as counts, which `chip-z80`'s z80test checks.
+//! them as counts, which `forge-z80`'s z80test checks.
 
 use std::path::PathBuf;
 

@@ -240,7 +240,7 @@ impl Vdp {
     /// Reads TI's mode's column (or character) `k` of this line.
     ///
     /// The addresses are the TI data manual's table 3-2 and sections 2.4.1 to 2.4.4, as in sgemu's
-    /// `chip-tms9918`. In Graphics II (and Young's modes that use its pattern tables) the 315-5124
+    /// `forge-tms9918`. In Graphics II (and Young's modes that use its pattern tables) the 315-5124
     /// ANDs register 3's bits 6 to 0 and register 4's bits 1 and 0 with the address, as the
     /// TMS9918A does (MacDonald, section 15: "the exact same problem"); the 315-5246 and the Game
     /// Gear do not ("the unused bits of any register will not change the address the VDP forms, in
@@ -341,7 +341,7 @@ impl Vdp {
     }
 
     /// The dots of TI's modes, as on the TMS9918A (TI data manual, sections 2.4 to 2.4.5, as in
-    /// sgemu's `chip-tms9918`): sprites over the pattern over the backdrop, colour 0 transparent.
+    /// sgemu's `forge-tms9918`): sprites over the pattern over the backdrop, colour 0 transparent.
     /// Text mode's 240 dots start 6 dots into the picture (table 3-3: a left border 6 dots wider
     /// than the graphics modes'), with register 7's two colours. Bars: four dots of the text colour
     /// and two of the backdrop in each character (Young, section 3.7).
@@ -513,7 +513,7 @@ impl Vdp {
     }
 
     /// TI's modes' sprites for the line whose V counter is `v`, as on the TMS9918A (TI data
-    /// manual, section 2.4.5, as in sgemu's `chip-tms9918`): 32 in the table at register 5 times
+    /// manual, section 2.4.5, as in sgemu's `forge-tms9918`): 32 in the table at register 5 times
     /// $80, four on a line, a fifth sets the fifth sprite flag and its number, the list ends at a
     /// position of 208; 8 x 8 or 16 x 16 (four tiles from a number with its low two bits clear),
     /// magnified to twice; the early clock bit moves a sprite 32 dots left, and register 0's bit 3

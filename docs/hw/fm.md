@@ -221,7 +221,7 @@ judged that they would be one level on an ideal chip: here both are 0, so each s
 channels and each rhythm sound twice, with the MO and RO pins counted alike. That is the mean of the
 signal over those clocks, times 18. **The level is our design:** each DAC step is 3 sample units
 (`LEVEL`), so the sound stays within ±12,240 even with every rhythm sound at full scale, and
-sgemu's SN76489 (−12,288 to +20,480) can be added without leaving 16 bits. How loud the chip is
+the SN76489 (`forge-sn76489`) (−12,288 to +20,480) can be added without leaving 16 bits. How loud the chip is
 against the PSG on a real machine was not measured.
 
 **It runs late and in batches.** The chip is behind the Z80 until a write or `Opll::run_to` names a

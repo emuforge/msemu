@@ -10,7 +10,7 @@ The Mark III, the Master System and the Game Gear draw their picture with a vide
 
 Each has 16 KB of video memory, 32 colours of colour RAM, eleven registers, a status byte, and V and
 H counters. The Z80 reaches them through two ports. Each also has the sound chip inside, which is
-`chip-sn76489` in msemu. The crate `chip-sms-vdp` emulates the three, and knows no console.
+`forge-sn76489` in msemu. The crate `chip-sms-vdp` emulates the three, and knows no console.
 
 ## Where the facts are from
 
@@ -26,7 +26,7 @@ H counters. The Z80 reaches them through two ports. Each also has the sound chip
   authors.
 - **The forum topic "Game Gear SMS mode video scaling"** on SMS Power!, by Maxim, benryves, enik and
   ccovell: how the Game Gear shrinks a Master System picture.
-- **sgemu's `chip-tms9918`**, our own TMS9918A, for the TMS9918A's modes, which these chips still
+- **forge's `forge-tms9918`**, our own TMS9918A, for the TMS9918A's modes, which these chips still
   have. Its sources are in sgemu's `docs/hw/vdp.md`.
 
 No other emulator's code was read, and Sega's own manuals were not opened. The crate's `README.md`

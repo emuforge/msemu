@@ -54,7 +54,7 @@ pub const DATA_WAIT: u64 = 84;
 /// from -255 to +255 (see `docs/hw/fm.md`), and a sample is the sum of a period's slots: nine
 /// channels give at most ±2,295, six channels and the five rhythm sounds, each heard twice, at most
 /// ±4,080. Times 3, that is ±12,240 at the very most, so that the SN76489 (from -12,288 to +20,480
-/// in sgemu's `chip-sn76489`) can be added without leaving 16 bits. How loud the two chips are
+/// in sgemu's `forge-sn76489`) can be added without leaving 16 bits. How loud the two chips are
 /// against each other on a real machine was not measured (a gap).
 pub const LEVEL: i32 = 3;
 

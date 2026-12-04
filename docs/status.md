@@ -7,7 +7,7 @@ Games run. In random samples of 36 Master System and 36 Game Gear cartridges fro
 are demos that showed little. No full run of the library has been made yet. Japanese games find the
 FM unit and play their FM music.
 
-- **The Z80 and the sound chip** are sgemu's: the Z80 passes SingleStepTests and z80test.
+- **The Z80 and the sound chip** are forge's, and sgemu's too: the Z80 passes SingleStepTests and z80test.
 - **The video chips** have mode 4, the TMS modes, sprites, the counters and both interrupts, timed to
   the dot as far as documents say, and the Game Gear's screen in both of its modes (`docs/hw/vdp.md`).
 - **The FM chip** follows andete's measurements (`docs/hw/fm.md`).

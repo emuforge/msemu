@@ -1,0 +1,22 @@
+[package]
+name = "msemu-libretro"
+description = "msemu as a libretro core: forge's libretro adapter over msemu's core."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+# A library that libretro front ends load: `msemu --install-libretro DIR` puts it there.
+[lib]
+name = "msemu_libretro"
+crate-type = ["cdylib"]
+
+[dependencies]
+msemu = { path = "../msemu", default-features = false }
+forge-libretro = { git = "https://github.com/emuforge/forge", rev = "0a2604a08616689b9a38064238ac969aa238b489" }

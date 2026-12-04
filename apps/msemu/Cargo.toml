@@ -21,5 +21,5 @@ activity = []
 [dependencies]
 # A pinned commit: forge is not changed from here, and a newer one is a change of this hash. The
 # same commit as forge-state's in the workspace.
-forge-app = { git = "https://github.com/emuforge/forge", rev = "613a05fc160d1d06a8932618812bde548a8cd57d" }
+forge-app = { git = "https://github.com/emuforge/forge", rev = "0a2604a08616689b9a38064238ac969aa238b489" }
 msemu-core = { path = "../../crates/msemu-core" }

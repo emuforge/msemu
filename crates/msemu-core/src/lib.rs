@@ -7,7 +7,7 @@
 //! give the same output on every machine.
 //!
 //! It is our own implementation from public documentation and tests (`ATTRIBUTION.md`). The chips
-//! are crates that know no console: `chip-z80` and `chip-sn76489` (sgemu's), `chip-sms-vdp` and
+//! are crates that know no console: `forge-z80` and `forge-sn76489` (forge's), `chip-sms-vdp` and
 //! `chip-ym2413`. **No BIOS is used:** the console starts the cartridge itself, as `docs/hw/boot.md`
 //! says.
 #![forbid(unsafe_code)]
@@ -20,10 +20,10 @@ pub mod paddle;
 pub mod phaser;
 
 use chip_sms_vdp::{LINE, Model, Picture, Vdp};
-use chip_sn76489::{DIVIDER, Kind as PsgKind, Psg};
 use chip_ym2413::{DIVIDER as FM_DIVIDER, Opll, Patches};
-use chip_z80::Cpu;
+use forge_sn76489::{DIVIDER, Kind as PsgKind, Psg};
 use forge_state::{StateIo, Stateful};
+use forge_z80::Cpu;
 
 pub use cartridge::{Cartridge, Error, Made, Mapper};
 pub use chip_sms_vdp::Video;
@@ -190,7 +190,7 @@ impl Machine {
             gg_mode: console.game_gear() && !sms_mode,
         };
         bus.ram[0] = BOOT_MEMORY_CONTROL;
-        let mixed = Vec::with_capacity(chip_sn76489::ROOM * 2);
+        let mixed = Vec::with_capacity(forge_sn76489::ROOM * 2);
         let settings = Settings { video, ..*settings };
         Ok(Self { cpu: Cpu::new(), bus, settings, console, start_held: false, mixed })
     }

@@ -9,7 +9,7 @@
 //!
 //! - **Time** is counted in the VDP's input clock since power on: the master clock over 5 (10.738635
 //!   MHz on NTSC, 10.640685 MHz on PAL), two per dot, 684 per line of 342 dots. A Z80 runs one
-//!   cycle per three of them. This is the same contract as sgemu's `chip-tms9918`. Time 0 is the
+//!   cycle per three of them. This is the same contract as sgemu's `forge-tms9918`. Time 0 is the
 //!   start of the picture's first line, where the V counter becomes 0 (see `timing`).
 //! - **It runs late:** nothing happens until a port access, [`Vdp::int`] or [`Vdp::run_to`] names a
 //!   time. Then it catches up to that exact dot first, drawing whole spans in one go, with the same
@@ -17,7 +17,7 @@
 //! - **The picture** is colours as `0x0BGR` with four bits each ([`Picture`]): a Master System
 //!   colour's two-bit levels are given as 0, 5, 10 and 15 ([`sms_colour`]), and the Game Gear's four
 //!   bits as they are. The machine turns them into RGB.
-//! - The sound chip that is inside these VDPs is not here: it is `chip-sn76489` (`Kind::Sega`).
+//! - The sound chip that is inside these VDPs is not here: it is `forge-sn76489` (`Kind::Sega`).
 //! - It allocates nothing after [`Vdp::new`], has no threads and no `unsafe`, and its state is plain
 //!   data ([`forge_state::Stateful`]).
 #![forbid(unsafe_code)]
