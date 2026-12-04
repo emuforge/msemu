@@ -33,9 +33,10 @@ unless something pulls it low.
 
 Port $3F makes TR and TH of each port an input or an output, and sets the level of an output. A line
 that is an output reads its own level, except on a Japanese console, where a TH output reads 0
-(which is how games tell the region). **When a TH line falls, the VDP's H counter is latched:** by a
-write to port $3F, or by a Light Phaser's sensor. The Mark III has no port $3F, and ground on the
-pin where the others have TH.
+(which is how games tell the region). **The VDP's H counter is latched by TH:** when a write to port $3F takes a TH line from low to high
+(FluBBa's readme), or when a Light Phaser's sensor pulls TH low. The Mark III has no port $3F, and ground on the
+pin where the others have TH. msemu still acts on writes to port $3F on the Mark III, as on a Japanese
+Master System; only the Light Phaser's sensor knows of the ground ([status](../status.md#known-gaps)).
 
 What a device drives can change within a frame, so msemu asks each port's device for its lines at
 the cycle of each read.

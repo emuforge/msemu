@@ -197,11 +197,10 @@ fn main() -> ExitCode {
         Some("mark3") => Some(Console::MarkIii),
         Some("gg") => Some(Console::GameGear),
         Some("ggj") => Some(Console::GameGearJapan),
-        _ if gg => Some(Console::GameGear),
         _ => None,
     };
     let video = if has("--pal") { Video::Pal } else { Video::Ntsc };
-    let settings = Settings { console, video, ..Settings::default() };
+    let settings = Settings { console, video, game_gear_file: Some(gg), ..Settings::default() };
     let mut machine = match Machine::load(&file, &settings) {
         Ok(machine) => machine,
         Err(why) => {

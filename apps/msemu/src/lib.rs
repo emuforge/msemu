@@ -24,7 +24,7 @@ use forge_app::standalone::{
     Axis, Button, Console, Core, Emulator, Input, Opens, PLAYERS, Pointer, Setting, Start, Values,
 };
 use msemu_core::input::button as pad;
-use msemu_core::{Console as Kind, Device, Eye, Machine, Made, Settings, Video};
+use msemu_core::{Console as Kind, Device, Eye, Machine, Settings, Video};
 
 const fn button(name: &'static str, pad: &'static str) -> Button {
     Button { name, pad }
@@ -259,14 +259,8 @@ impl Game {
             choice => CONSOLES.get(choice - 1).copied(),
         };
         let video = if start[REGION] == 1 { Video::Pal } else { Video::Ntsc };
-        let mut settings = Settings { console, video, ..Settings::default() };
-        let mut machine = Machine::load(&data, &settings).map_err(|e| e.to_string())?;
-        // A Game Gear game whose header does not say so.
-        if console.is_none() && gg && !machine.console().game_gear() {
-            let japan = machine.cartridge().made() == Some(Made::GgJapan);
-            settings.console = Some(if japan { Kind::GameGearJapan } else { Kind::GameGear });
-            machine = Machine::load(&data, &settings).map_err(|e| e.to_string())?;
-        }
+        let settings = Settings { console, video, game_gear_file: Some(gg), ..Settings::default() };
+        let machine = Machine::load(&data, &settings).map_err(|e| e.to_string())?;
         Ok(Box::new(Self::new(machine, data, start.settings())))
     }
 }

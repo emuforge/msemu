@@ -9,7 +9,7 @@ use forge_sweep::serde_json::{Value, json};
 use forge_sweep::{Buttons, Lab, Machine, NotStarted, Notes, Picture, StartButton};
 use msemu_core::cartridge::BOARDS;
 use msemu_core::input::button;
-use msemu_core::{Console, Machine as Ms, Made, Settings};
+use msemu_core::{Machine as Ms, Settings};
 
 /// The ends of the names of games' files: the Master System's, and the Game Gear's.
 const GAMES: &[&str] = &["sms", "gg"];
@@ -30,16 +30,10 @@ fn identify(path: &Path) -> Result<String, String> {
     Ok(msemu_core::lab::identify(&read(path)?.0))
 }
 
-/// The console that the app chooses by itself: the one that the header is for, and a Game Gear
-/// for a Game Gear game whose header does not say so.
+/// The console that the app chooses by itself: what the file and the header say together
+/// (`Console::for_file`).
 fn turn_on(game: &[u8], gg: bool) -> Result<Ms, String> {
-    let mut settings = Settings::default();
-    let machine = Ms::load(game, &settings).map_err(|e| e.to_string())?;
-    if !gg || machine.console().game_gear() {
-        return Ok(machine);
-    }
-    let japan = machine.cartridge().made() == Some(Made::GgJapan);
-    settings.console = Some(if japan { Console::GameGearJapan } else { Console::GameGear });
+    let settings = Settings { game_gear_file: Some(gg), ..Settings::default() };
     Ms::load(game, &settings).map_err(|e| e.to_string())
 }
 

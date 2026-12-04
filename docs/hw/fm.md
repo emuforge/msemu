@@ -6,8 +6,8 @@ five rhythm sounds. Each channel plays one of 15 instruments built into the chip
 instrument that a program writes into it. The crate `chip-ym2413` emulates it and knows no console.
 
 The Z80 writes the chip's address at port $F0 and its data at port $F1; it cannot be read. Port $F2
-chooses what is heard (bit 0 FM, bit 1 the PSG) and tells a program whether there is FM: that port
-is the machine's, and the core has it. The chip runs on the Z80's clock (3.579545 MHz on NTSC
+chooses what is heard and tells a program whether there is FM: that port is the machine's, and the
+core has it ([sound](sound.md#port-f2)). The chip runs on the Z80's clock (3.579545 MHz on NTSC
 machines) and makes one sample every 72 clocks: 49,716 a second.
 
 ## Where the facts are from

@@ -48,7 +48,7 @@ article put first ("The Ninja").
   they are published.
 
 **Which console** is chosen as the app chooses it by itself: a `.gg` file (or a `.zip` with one) is a
-Game Gear game, and any other runs on the console that its header is for (`docs/hw/boot.md`); NTSC,
+Game Gear game, and any other runs on the console that its header is for (`docs/hw/consoles.md`); NTSC,
 and no BIOS. The Game Gear cartridges that the sets have as `.sms` files run as their header says.
 
 ## What a run is

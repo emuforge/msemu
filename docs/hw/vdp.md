@@ -86,8 +86,9 @@ passes with this.
   | NTSC | $00-$DA, $D5-$FF | $00-$EA, $E5-$FF | $00-$FF, $00-$06 (no good picture) |
   | PAL | $00-$F2, $BA-$FF | $00-$FF, $00-$02, $CA-$FF | $00-$FF, $00-$0A, $D2-$FF |
 
-- **The H counter** does not run for the Z80: it holds the value it had when a TH line last changed
-  (the Light Phaser, or the I/O chip when the program writes port $3F).
+- **The H counter** does not run for the Z80: it holds the value that it had when it was last
+  latched: when a Light Phaser's sensor pulled TH low, or when a write to port $3F took a TH line from
+  low to high.
 
 ## Interrupts
 
@@ -190,7 +191,7 @@ machine tells the crate with `Vdp::set_sms_mode`.
   picture starts 12 dots later against the H counter than MacDonald's table (measured on a Genesis)
   has it. msemu keeps the picture where the table has it and delays the flag; nothing that was run
   tells the two apart.
-- **Three timing rows of the VDP Test** fail (below). In each the documents and the test disagree,
+- **Four timing rows of the VDP Test** fail (below). In each the documents and the test disagree,
   so msemu follows the documents.
 - **The power-on state** of registers, memories and counters: zeros.
 - **A change of height in the middle of a frame:** the V counter follows the new height from that
@@ -204,16 +205,13 @@ FluBBa's `VDPTEST.sms` checks most of the above on a Master System. It needs a Z
 ZEXDOC and exactly 228 cycles a line, so it runs on msemu as a game, not inside the crate. It is
 kept, not committed, in `vdptest/1.31/` of the folder that `SEGA8_TESTS` names (the crate's
 `README.md` has its hashes). `crates/msemu-core/tests/vdptest.rs` drives its "SMS VDP Test" with
-the pad on the Master System, the Master System II and the Japanese one, on NTSC and PAL, and reads
+the pad on the Master System, the Master System II and the Japanese one on NTSC, and the first two
+on PAL, and reads
 every row of its three result pages from the picture. On the Game Gear, whose screen shrinks the
 picture, the pages were looked at by eye and show the same.
 
 - **The data page** (19 rows): all "Ok." on every console.
-- **The misc page** (16 rows) and **the sprite page** (20 rows): all "Ok." but these.
-  - "HC change on TH 0->1", "VCounter chg time", "HCounter mirrors" and "Spr col correct HC", and
-    the X scroll page's column, which bends at line 113: msemu-core latches the H counter when TH
-    falls as port $3F sets it, and the readme says when it rises ("Setting the TH pin to 0 and then
-    1 will latch"). With the latch on the rise, all five pass (tried on a copy of the core).
+- **The misc page** (16 rows) and **the sprite page** (20 rows): all "Ok." but these four.
   - "VINT flag HCount" and "Spr ovr correct HC": they pass when the frame and overflow flags can be
     read one Z80 cycle earlier, in the same cycle as the V counter's change. The readme puts them
     one cycle after it ($F5 against $F4), as msemu does.
@@ -223,9 +221,13 @@ picture, the pages were looked at by eye and show the same.
     with the line interrupt at dot 2 of the next line ($F5), 4 dots later than the readme says, and
     at no other place from dot 330 to dot 10 of the next line. What they measure is not known
     without the test's source, which is not read.
-- **The X scroll page** ("Column should be straight") shows one checked column at x = 16 to 23 from
-  top to bottom, straight once TH latches on the rise. The readme speaks of a second column for the
-  name table; this page shows none.
+- **The H counter's latch.** msemu latches it when port $3F takes a TH line from low to high, as the
+  readme says ("Setting the TH pin to 0 and then 1 will latch"). "HC change on TH 0->1", "VCounter
+  chg time", "HCounter mirrors", "Spr col correct HC" and the X scroll page all pass with that, and
+  fail when it latches on the fall. A Light Phaser's sensor latches it when TH falls
+  ([controllers](controllers.md#the-light-phaser)).
+- **The X scroll page** ("Column should be straight") shows one checked column at x = 16 to 23, straight
+  from top to bottom. The readme speaks of a second column for the name table; this page shows none.
 - **"HCount timing & more"** shows the H counter of the frame interrupt's handler as $7E ("should
   be between $7D & $80") and of the line interrupt's as $81 ("between $83 & $86").
 - **"Register Startup Values"** shows SP, AF, BC, DE, HL, IX, IY and the second set as $FFFF, IR as

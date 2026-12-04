@@ -18,5 +18,5 @@ What the BIOS leaves behind is documented only in part. msemu leaves this:
 | The VDP and the sound chip | as at power on | Games set their own registers. |
 | The mapper | banks 0, 1 and 2 | The 315-5235's documented power-on values ("Mappers"). |
 
-Games that rely on more of the BIOS's state, if there are any, are listed in `docs/status.md` as
-they are found.
+Anything else that a BIOS leaves, such as the VDP's registers or what is in its video memory, is
+not known from the documents, and is not done.

@@ -206,6 +206,9 @@ impl forge_z80::Bus for Bus {
             // how games find it ("Audio Control Port"; its bits 7 to 5 are a counter that is not
             // here: guess 0).
             (3, _) if port == 0xF2 && self.fm.is_some() && !self.io() => self.audio_control & 0x03,
+            // A Master System outside Japan, without FM, reads %10 in its low bits there ("Audio
+            // Control Port"); the other bits are a guess.
+            (3, _) if port == 0xF2 && !self.io() && !self.kind.japanese() && !self.gg_mode => 0xFE,
             (3, _) if !self.io() => OPEN_BUS,
             (3, 0) => {
                 let lines = self.lines(at * VDP_CLOCKS);
@@ -230,7 +233,14 @@ impl forge_z80::Bus for Bus {
             return 0;
         }
         match (port >> 6, port & 1) {
-            (0, 0) if !self.gg_mode => self.memory_control = value,
+            // The Game Gear in its own mode has no port $3E ("Port3E": no effect there).
+            (0, 0) => {
+                if !self.gg_mode {
+                    self.memory_control = value;
+                }
+            }
+            // The Mark III has no port $3F: its TH pins are ground ("Peripheral Ports").
+            (0, _) if self.kind == Kind::MarkIii => {}
             (0, _) => {
                 self.sense(at * VDP_CLOCKS);
                 // A TH line that port $3F takes from low to high latches the H counter; a line that

@@ -16,15 +16,29 @@ cargo install --locked cargo-deny
 cargo install --locked --git https://github.com/emuforge/forge forge-docs
 ```
 
+The Z80, the PSG and the app are forge's (`forge-z80`, `forge-sn76489`, `forge-app`), pinned by commit
+in `Cargo.toml` and the apps' manifests: a newer forge is a change of that hash. The API's documentation
+is not published; `cargo doc --workspace --no-deps --open` builds it.
+
 ## Playing
 
 ```
 cargo build --release
 target/release/msemu GAME.zip          # a .sms or .gg file, or a .zip with one in it
+target/release/msemu --help            # the options, keys and devices
 ```
 
 A `.gg` file is a Game Gear game, whatever its header says; otherwise the header's region code says
-which console it is for. The menu's "Console" setting can choose another.
+which console it is for ([the consoles](hw/consoles.md#auto)). The menu's "Console" setting can choose
+another, and "Port 1" and "Port 2" under the controls say what is plugged in.
+
+**The libretro core** is a library of its own, which the app puts into a libretro front end's folder of
+cores, with its `.info`:
+
+```
+cargo build --release -p msemu -p msemu-libretro
+target/release/msemu --install-libretro DIR
+```
 
 ## Without a window
 
@@ -34,16 +48,21 @@ which console it is for. The menu's "Console" setting can choose another.
 target/release/msemu-dev run GAME.zip --frames 3000 --plays   # time, the picture's hash, the mapper and the sound
 target/release/msemu-dev shot GAME.zip --at 600,1800 --out g  # pictures as g-600.ppm and g-1800.ppm
 target/release/msemu-dev run GAME.zip --console smsj          # as a Japanese Master System, with FM
+target/release/msemu-dev run GAME.zip --port1 phaser --aim 128,96 --hold 300-305:1
 ```
 
-`run` prints the console and mapper that were found, the loudest sample and how many frames had any
-sound. The Z80 and the sound chip are forge's (`forge-z80`, `forge-sn76489`), pinned by commit with the
-rest of forge.
+`run` prints the frames a second, the console and mapper that were found, the loudest sample and how
+many frames had any sound. `--console` is `sms`, `sms2`, `smsj`, `mark3`, `gg` or `ggj`, and `--pal`
+runs on PAL. `--port1` and `--port2` plug in `pad`, `phaser`, `paddle` or `export-paddle`; `--aim`,
+`--knob` and `--hold` say where a phaser points, where a paddle is turned and which buttons are held
+in which frames. `msemu-dev` with no command lists them all. [Performance](performance.md) says how
+the speed in it was measured.
 
 ## This documentation
 
 It is the Markdown in `docs/`, and emuforge.org makes the pages. The harness says
 [how it is written](https://github.com/emuforge/harness/blob/main/guides/documentation.md).
+`forge-docs check .` (or `tools/check.sh markdown`) checks it.
 
 ## The lab
 

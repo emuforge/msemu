@@ -111,11 +111,6 @@ const SCROLL: &str = "X-Scroll latchtime: column straight";
 
 /// The rows that show "Error." on msemu, and why (`docs/hw/vdp.md`, "Testing on the whole machine").
 ///
-/// - "HC change on TH 0->1", "VCounter chg time", "HCounter mirrors", "Spr col correct HC" and the
-///   X scroll page's column (bent at line 113): msemu-core latches the H counter when TH goes from
-///   1 to 0; the readme says from 0 to 1 ("Setting the TH pin to 0 and then 1 will latch"), and
-///   with that all five pass (the last two find their place in the line by latching the H
-///   counter).
 /// - "Frame IRQ HCount", "Line IRQ HCount": the interrupts come where the readme puts them ($F3),
 ///   and these still fail; moving them a few dots either way does not help.
 /// - "VINT flag HCount" and "Spr ovr correct HC": they pass with the frame and overflow flags one

@@ -94,6 +94,21 @@ impl Console {
             Some(Made::GgExport) => Self::GameGear,
         }
     }
+
+    /// The console for a cartridge, when its file also says whether it is a Game Gear cartridge.
+    /// A Game Gear cartridge is for the Game Gear whatever its header says, in the region that the
+    /// header gives if it gives Japan. A Master System cartridge whose header is for the Game Gear is
+    /// a Game Gear cartridge that runs in the Master System mode, as some do; so it is for the Game
+    /// Gear too ([`Machine::load`] chooses the mode).
+    #[must_use]
+    pub fn for_file(made: Option<Made>, game_gear_file: Option<bool>) -> Self {
+        let japan = matches!(made, Some(Made::SmsJapan | Made::GgJapan));
+        match game_gear_file {
+            Some(true) if japan => Self::GameGearJapan,
+            Some(true) => Self::GameGear,
+            _ => Self::for_cartridge(made),
+        }
+    }
 }
 
 /// One of the two eyes, for the 3-D glasses.
@@ -115,6 +130,11 @@ pub struct Settings {
     pub video: Video,
     /// What every byte of RAM holds when the console is turned on. No document says (guess: 0).
     pub ram_fill: u8,
+    /// Whether the cartridge's file says that it is a Game Gear cartridge (a `.gg` file) or a Master
+    /// System one (a `.sms` file). Many Game Gear cartridges' headers do not say so, and some whose
+    /// headers are for the Game Gear run in its Master System mode, as their files say. Without
+    /// it, the header decides.
+    pub game_gear_file: Option<bool>,
 }
 
 /// The master clock in Hz: 53.693175 MHz on NTSC, 53.203424 MHz on PAL (SMS Power!'s "Clock Rate").
@@ -163,14 +183,18 @@ impl Machine {
     /// The file is no cartridge.
     pub fn load(file: &[u8], settings: &Settings) -> Result<Self, Error> {
         let cartridge = Cartridge::load(file)?;
-        let console = settings.console.unwrap_or(Console::for_cartridge(cartridge.made()));
+        let made = cartridge.made();
+        let console = settings.console.unwrap_or(Console::for_file(made, settings.game_gear_file));
         let video = if console.game_gear() { Video::Ntsc } else { settings.video };
         let mut vdp = Vdp::new(console.model(), video);
         // A Game Gear with a Master System cartridge runs in its Master System mode: the cartridge
-        // says so by its header (the Game Gear's adapter grounds a pin; SMS Power!'s "Game Gear LCD"
-        // and the VDP's page). Its header's region code is how we tell (our choice).
+        // decides it by a pin (the Game Gear's adapter grounds it; SMS Power!'s "Game Gear LCD" and
+        // the VDP's page). A ROM's file says which kind of cartridge it was, when it says (a `.sms`
+        // file is a Master System cartridge); without that, the header's region code (our choice).
         let sms_mode = console.game_gear()
-            && matches!(cartridge.made(), Some(Made::SmsJapan | Made::SmsExport));
+            && settings
+                .game_gear_file
+                .map_or(matches!(made, Some(Made::SmsJapan | Made::SmsExport)), |gg| !gg);
         vdp.set_sms_mode(sms_mode);
         let mut bus = Bus {
             kind: console,
@@ -389,5 +413,17 @@ mod tests {
         let shape = io.shape();
         assert!(shape.starts_with("MSCOv1{") && shape.contains("MSBSv2{"), "{}", &shape[..40]);
         assert!(shape.ends_with("}1,1,1,1,1,1,1,1,1,8,1,1,opt(1,)}1,}"));
+    }
+
+    #[test]
+    fn a_cartridge_s_file_says_which_kind_it_is_and_the_header_says_the_region() {
+        use Made::{GgExport, GgJapan, SmsExport, SmsJapan};
+        assert_eq!(Console::for_file(Some(SmsExport), Some(true)), Console::GameGear);
+        assert_eq!(Console::for_file(Some(SmsJapan), Some(true)), Console::GameGearJapan);
+        assert_eq!(Console::for_file(None, Some(true)), Console::GameGear);
+        // A Game Gear cartridge kept as a `.sms` file: a Game Gear, in its Master System mode.
+        assert_eq!(Console::for_file(Some(GgExport), Some(false)), Console::GameGear);
+        assert_eq!(Console::for_file(Some(GgJapan), None), Console::GameGearJapan);
+        assert_eq!(Console::for_file(Some(SmsExport), None), Console::MasterSystem2);
     }
 }
