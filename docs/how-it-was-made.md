@@ -53,9 +53,10 @@ each project says of its values' origin,** before anyone read code. The person t
   estimated them from recordings of a real chip, and not from its ROM. That is his account; we did not check
   it. They are in a crate of their own, `opll-patches` (now forge's `forge-opll-patches`), with his license and credit. The agent who ported them
   did not write the FM chip, and the agents who wrote the FM chip did not read emu2413.
-- **The 3 rhythm instruments are silent.** emu2413 marks its rhythm values as taken from the VRC7, a related
-  chip whose ROM was read from its die. A chip's ROM is not used here, so the person chose silence until a
-  source that fits the rules is found.
+- **The 3 rhythm instruments were silent at first.** emu2413 marks its rhythm values as taken from the VRC7, a
+  related chip whose ROM was read from its die. A chip's ROM was not used here, so the person chose silence
+  until a source that fits the rules was found. Later (2026-12-04) the owner chose emu2413's rows, a guess,
+  so that the rhythm sounds are heard.
 - **A readout of the YM2413's own ROM, from a die photograph, exists.** The person chose the estimates
   instead.
 

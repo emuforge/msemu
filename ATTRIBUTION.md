@@ -21,13 +21,14 @@ and not to them. Each chip crate's `README.md` names what that chip rests on, in
 
 ## What is ported
 
-**The YM2413's 15 built-in melodic instruments** (forge's `forge-opll-patches`) are a port of
+**The YM2413's 15 built-in melodic instruments and 3 rhythm instruments** (forge's `forge-opll-patches`) are a port of
 the YM2413 set in **emu2413 by Mitsutaka Okazaki** (MIT), <https://github.com/digital-sound-antiques/emu2413>,
 tag 1.7.0. Its author describes these values as estimated from recordings of a real chip, and not
 copied from its ROM. That is credited as his account, and we did not check it. Those who ported them
 did not write the FM chip's code, and those who wrote it did not read emu2413. Its three rhythm
-instruments are marked there as taken from the VRC7, whose values were read from a chip's die, so
-they are not used, and the FM chip's rhythm sounds are silent.
+instruments are marked there as taken from the VRC7, a derivative of the YM2413 whose ROM was read
+out of a chip and holds three drum instruments that it cannot play. That they are the YM2413's too
+is a guess; the owner chose them so that the rhythm sounds are heard, rather than silence.
 
 ## Documents and measurements
 

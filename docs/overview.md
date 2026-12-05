@@ -24,7 +24,7 @@ credits](../ATTRIBUTION.md) say what each did, and [how it was made](how-it-was-
 - **The Game Gear in both of its modes,** with its screen's shrinking of a Master System picture as
   documented ([the Game Gear](hw/game-gear.md)).
 - **The FM chip from measurements of a real one,** andete's, for the Japanese Master System's music
-  ([the FM chip](hw/fm.md)). Its rhythm sounds are silent for now.
+  ([the FM chip](hw/fm.md)). Its rhythm instruments are a guess for now.
 - **It needs little:** on one core of a desktop computer the core alone ran from 31 to 60 times as fast
   as the console, in 5,000 frames of seven cartridges. The app in use is not measured yet
   ([performance](performance.md)).

@@ -36,7 +36,7 @@ not there. Port $06 is there only in the Game Gear's own mode.
 The YM2413 plays nine FM channels, or six and five rhythm sounds. The Z80 writes its register's
 address at $F0 and the data at $F1; it cannot be read. It runs on the Z80's clock and makes a sample
 every 72 clocks: 49,716 a second on NTSC. msemu has it on the Japanese Master System and the Mark III,
-and on no other console. [Its page](fm.md) says how it works, and why its rhythm sounds are silent.
+and on no other console. [Its page](fm.md) says how it works, and why its rhythm instruments are a guess.
 
 ## Port $F2
 
@@ -97,7 +97,7 @@ of its channels are loud at once; then the sum is clipped.
   the PSG's loudest levels that SMS Power!'s page reports, and the balance of the two chips (above).
 - **The Game Gear's speaker** (above).
 - **The counter in $F2's bits 7 to 5** (MacDonald, on the SMS Power! forums): they read 0.
-- **The FM chip's rhythm sounds** are silent ([its page](fm.md#gaps-and-guesses)).
+- **The FM chip's rhythm instruments** are a guess ([its page](fm.md#gaps-and-guesses)).
 - **The two chips' samples** are lined up from the first of each in a frame, which can be up to 80
   clocks apart: the FM sound can move by up to about 22 µs against the PSG from one frame to the next. Nobody has heard a
   difference, and it is not measured.

@@ -14,7 +14,7 @@ library has been made yet.
 | **Cartridges** | Sega's, Codemasters', Korean and MSX-style mappers, found from the Codemasters header and the first write to the ROM, with the cartridge's RAM kept as the game's save. The Nemesis and Janggun mappers are there, but only the table of boards chooses them, and it is empty ([cartridges](hw/cartridges.md)) |
 | **Video** | The 315-5124, 315-5246 and 315-5378: mode 4, the TMS9918A's modes, sprites, the counters and both interrupts, drawn lazily to the dot, and the Game Gear's screen in both of its modes. FluBBa's VDP Test shows "Ok." on every row but four, where it and the documents disagree ([the video chip](hw/vdp.md#testing-on-the-whole-machine)) |
 | **PSG** | forge's `forge-sn76489`, Sega's kind, with the Game Gear's stereo ([sound](hw/sound.md)) |
-| **FM** | The YM2413 from andete's measurements, on the Japanese Master System and the Mark III. Its melodic instruments are emu2413's estimates; **its rhythm sounds are silent** ([the FM chip](hw/fm.md)) |
+| **FM** | The YM2413 from andete's measurements, on the Japanese Master System and the Mark III. Its melodic instruments are emu2413's estimates, and **its rhythm instruments a guess**, the VRC7's ([the FM chip](hw/fm.md)) |
 | **Sound mix** | Port $F2 and the mix of both chips, with a balance that is our choice ([sound](hw/sound.md#the-mix)) |
 | **Controllers** | The pad, the Light Phaser, the Paddle sold in Japan and the paddle that export games look for, the pause and reset buttons, and the 3-D glasses' writes, with an option to show one eye ([controllers](hw/controllers.md)). No Sports Pad |
 | **Game Gear** | Both modes, its ports, its stereo; the link port keeps what is written, with nothing at the other end ([the Game Gear](hw/game-gear.md)) |
@@ -44,8 +44,9 @@ and what is missing here. Take a row out when a test shows that it is kept.
 
 ## Known gaps
 
-- **The FM chip's rhythm sounds are silent:** the only values found that fit are from the VRC7's ROM,
-  which is not used (`ATTRIBUTION.md`). Its melodic instruments are emu2413's estimates.
+- **The FM chip's rhythm instruments are a guess:** they are the three drum instruments in the VRC7's
+  ROM, as emu2413 has them (`ATTRIBUTION.md`). No measurement of the YM2413's own was found. Its
+  melodic instruments are emu2413's estimates.
 - **The balance of FM and PSG** is our choice (`FM_GAIN` in the core), not a measurement. The analogue
   side of each console (filters, the Master System II's clipping) is not emulated.
 - **Boards:** our table is empty. Mappers are found from the Codemasters header and from the first

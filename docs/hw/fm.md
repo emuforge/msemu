@@ -238,8 +238,9 @@ build, all nine channels playing; measured once).
 
 ## Gaps and guesses
 
-- **The built-in instruments** come from outside (see above). The rhythm instruments are not ported
-  yet, so the rhythm sounds are silent for now (`ATTRIBUTION.md`).
+- **The built-in instruments** come from outside (see above). The rhythm instruments are a guess:
+  the three drum instruments in the ROM of the VRC7, a derivative of the YM2413 that cannot play
+  them, as emu2413 has them (`ATTRIBUTION.md`).
 - **The order inside a sample** is ours where no source gives it: an operator's key is seen, its
   state changes, its output is made from the level and phase of that moment, then its envelope
   steps. The rhythm sounds take their phase bits from the phases of the same sample, although the

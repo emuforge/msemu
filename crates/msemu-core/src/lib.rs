@@ -152,7 +152,7 @@ pub fn master_clock(video: Video) -> f64 {
 const BOOT_MEMORY_CONTROL: u8 = 0b1010_1011;
 
 /// The built-in instruments of the YM2413: the part that is ported (`forge-opll-patches`). Its three
-/// rhythm instruments are zero, so the rhythm is silent (`docs/status.md`).
+/// rhythm instruments are the VRC7's, a guess (`docs/status.md`).
 const PATCHES: &Patches = &forge_opll_patches::YM2413;
 
 /// How much louder the FM chip is mixed than `forge-ym2413` makes it. The balance on a Japanese Master

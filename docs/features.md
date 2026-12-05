@@ -46,7 +46,7 @@ reason. "In the app" means that the app has it; the app has not been tested as a
 | The card slot | not done: a card's dump is loaded as a cartridge |
 | The video chips, with the Game Gear's screen in both of its modes | done ([the video chip](hw/vdp.md)) |
 | The PSG, with the Game Gear's stereo | done ([sound](hw/sound.md)) |
-| The FM Sound Unit and the Japanese Master System's YM2413 | started: the melodic instruments play; the rhythm sounds are silent ([the FM chip](hw/fm.md)) |
+| The FM Sound Unit and the Japanese Master System's YM2413 | started: the melodic instruments and the rhythm sounds play; the rhythm instruments are a guess ([the FM chip](hw/fm.md)) |
 | The control pad, the pause button and the reset button | done |
 | The Light Phaser | done; its size, latency and brightness are guesses ([controllers](hw/controllers.md#the-light-phaser)) |
 | The Paddle (HPD-200) and the paddle that export games look for | done ([controllers](hw/controllers.md#the-paddle)) |

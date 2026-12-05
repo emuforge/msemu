@@ -8,8 +8,8 @@ Where msemu is going, in order. `docs/status.md` says where it is.
    are published to the compatibility database when the owner says so.
 2. **The launch:** the repository and its builds public, the app tested as a player sees it, with a
    gamepad, and the C API, `--core` and the libretro core tried with the published binary.
-3. **The FM chip's rhythm instruments,** when a source of their values that fits the rules for code
-   written from scratch is found. Until then the rhythm sounds are silent.
+3. **The FM chip's rhythm instruments,** from a measurement of a real YM2413 when there is one. Until
+   then they are the VRC7's, a guess.
 4. **The Sports Pad,** when its protocol is documented somewhere that can be used.
 5. **The Game Gear's link,** two Game Gears joined by a cable, when the link port's registers are
    documented.
