@@ -104,9 +104,10 @@ How a game that waits in `HALT` for the next frame gets there, step by step:
 1. **The Z80 halts.** It runs no program, only NOPs. msemu asks the VDP for the first cycle at which
    `/INT` could go low, and moves the Z80's time and its R register on to it in one step. A test in
    `forge-z80` runs a halted Z80 both ways, NOP by NOP and in one step, and checks that they end the same.
-2. **The VDP is caught up.** At the last cycle of each instruction, and of the step above, the Z80 asks
-   for `/INT`. The bus first runs the VDP to that cycle (three of its input clocks for each Z80 cycle),
-   drawing the lines in between.
+2. **The VDP is caught up.** At the last cycle of an instruction, and of the step above, the Z80 asks
+   for `/INT`, from the cycle that the VDP gave on (before it, the line is high, and nothing is asked).
+   The bus first runs the VDP to that cycle (three of its input clocks for each Z80 cycle), drawing the
+   lines in between.
 3. **The frame interrupt goes out** at the end of the first line after the picture (line 192 of a
    192-line picture), at H counter $F3, just before the V counter becomes $C1. If register 1's bit 5 is
    set, `/INT` is low.

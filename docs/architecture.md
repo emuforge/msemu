@@ -40,8 +40,10 @@ clocks:
 **The Z80 leads.** It runs whole instructions, and every access names its own cycle. The bus first
 catches up the chip that the access reaches to that cycle, and then answers. Every other part runs late:
 
-- **The VDP** is caught up when the Z80 reaches one of its ports, when the Z80 asks for `/INT` at the end
-  of each instruction, when a Light Phaser's sensor has to see the picture, and at the end of the frame.
+- **The VDP** is caught up when the Z80 reaches one of its ports, when the Z80 samples `/INT`, when a
+  Light Phaser's sensor has to see the picture, and at the end of the frame. The Z80 samples `/INT` only
+  from the time that the VDP says it can next go low on, or after a write, a port access or an interrupt:
+  before that the line is high, and the VDP is not asked.
   It draws every dot up to that time, in spans, with the same result as drawing dot by dot (a test in
   the crate compares both over random accesses).
 - **The PSG and the FM chip** are caught up at each write to them, and at the end of the frame. They

@@ -13,4 +13,5 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+forge-planar.workspace = true
 forge-state.workspace = true

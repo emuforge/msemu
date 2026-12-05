@@ -30,6 +30,18 @@ const fn button(name: &'static str, pad: &'static str) -> Button {
     Button { name, pad }
 }
 
+/// Each colour of the core's pictures (`0x0BGR`, four bits each) as the screen takes it: each four
+/// bits twice, then an opaque alpha.
+static RGBA: [[u8; 4]; 4096] = {
+    let mut table = [[0; 4]; 4096];
+    let mut colour = 0;
+    while colour < 4096 {
+        let [r, g, b] = [colour & 0x0F, (colour >> 4) & 0x0F, (colour >> 8) & 0x0F];
+        table[colour] = [r as u8 * 0x11, g as u8 * 0x11, b as u8 * 0x11, 0xFF];
+        colour += 1;
+    }
+    table
+};
 /// By position, as on the console's own controller: button 1 on the left, 2 on the right. The
 /// pause button (the Game Gear's Start) is the gamepad's start, and the reset button its select.
 static BUTTONS: [Button; 8] = [
@@ -315,11 +327,10 @@ impl Console for Game {
             return Ok(());
         }
         let picture = self.machine.picture();
-        // Each dot is written once, where the screen wants it: four bits a colour, twice.
+        // Each dot is written once, where the screen wants it, from a table of all 4,096 colours.
         let into = screen.pixels(picture.width as u32, picture.height as u32);
         for (&colour, out) in picture.pixels.iter().zip(into.as_chunks_mut().0) {
-            let [r, g, b] = [0, 4, 8].map(|shift| (colour >> shift & 0x0F) as u8 * 0x11);
-            *out = [r, g, b, 0xFF];
+            *out = RGBA[usize::from(colour & 0x0FFF)];
         }
         Ok(())
     }

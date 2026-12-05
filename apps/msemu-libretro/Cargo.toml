@@ -19,4 +19,4 @@ crate-type = ["cdylib"]
 
 [dependencies]
 msemu = { path = "../msemu", default-features = false }
-forge-libretro = { git = "https://github.com/emuforge/forge", rev = "4ec8efed0c42560b8d0d3660bf811c01cdf6ef66" }
+forge-libretro = { git = "https://github.com/emuforge/forge", rev = "79785d03e0be532fe2addd5ad0755f7a5f67f1f7" }

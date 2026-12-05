@@ -315,28 +315,40 @@ impl Vdp {
     fn draw_mode4(&mut self, x0: usize, x1: usize, row: usize, backdrop: u16) {
         let fine = usize::from(self.scroll_x & 7);
         let mask = if self.regs[0] & 0x20 != 0 && self.model != Model::GameGear { 8 } else { 0 };
-        for x in x0..x1 {
+        // Left of the first column: the masked dots, and those that the fine scroll leaves.
+        let left = mask.max(fine).min(x1);
+        for x in x0..left {
             let sprite = usize::from(self.sprites[x]);
-            let colour = if x < mask {
-                backdrop
-            } else if x < fine {
-                if sprite != 0 { self.cram[16 + sprite] } else { backdrop }
-            } else {
-                let c = &self.columns[(x - fine) >> 3];
-                let bit = 7 - ((x - fine) & 7);
-                let index = usize::from(
-                    ((c.planes[0] >> bit) & 1)
-                        | (((c.planes[1] >> bit) & 1) << 1)
-                        | (((c.planes[2] >> bit) & 1) << 2)
-                        | (((c.planes[3] >> bit) & 1) << 3),
-                );
-                if sprite != 0 && !(c.attr & 2 != 0 && index != 0) {
-                    self.cram[16 + sprite]
-                } else {
-                    self.cram[usize::from(c.attr & 1) * 16 + index]
+            self.drawing[row + x] =
+                if x >= mask && sprite != 0 { self.cram[16 + sprite] } else { backdrop };
+        }
+        // Then a column at a time: the colour numbers of its 8 dots from the planes at once
+        // (`forge_planar`), and the sprites looked at only where the column has any.
+        let mut x = x0.max(left);
+        while x < x1 {
+            let start = (x - fine) & 7;
+            let end = (start + (x1 - x)).min(8);
+            let c = self.columns[(x - fine) >> 3];
+            let indexes = forge_planar::planes4(c.planes);
+            let palette = &self.cram[usize::from(c.attr & 1) * 16..][..16];
+            let out = &mut self.drawing[row + x..row + x + (end - start)];
+            let sprites = &self.sprites[x..x + (end - start)];
+            if sprites.iter().all(|&s| s == 0) {
+                for (i, dot) in out.iter_mut().enumerate() {
+                    *dot = palette[usize::from((indexes >> (8 * (start + i))) as u8)];
                 }
-            };
-            self.drawing[row + x] = colour;
+            } else {
+                let priority = c.attr & 2 != 0;
+                for (i, (dot, &sprite)) in out.iter_mut().zip(sprites).enumerate() {
+                    let index = (indexes >> (8 * (start + i))) as u8;
+                    *dot = if sprite != 0 && !(priority && index != 0) {
+                        self.cram[16 + usize::from(sprite)]
+                    } else {
+                        palette[usize::from(index)]
+                    };
+                }
+            }
+            x += end - start;
         }
     }
 
