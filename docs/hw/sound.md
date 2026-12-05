@@ -7,7 +7,8 @@ the two together; the chips themselves have their own pages:
 
 - **The PSG:** forge's [`forge-sn76489`](https://github.com/emuforge/forge/blob/main/crates/forge-sn76489/README.md),
   which sgemu uses too, and [sgemu's page on it](https://github.com/emuforge/sgemu/blob/main/docs/hw/psg.md).
-- **The FM chip:** `crates/chip-ym2413`, and [its page](fm.md).
+- **The FM chip:** forge's [`forge-ym2413`](https://github.com/emuforge/forge/blob/main/crates/forge-ym2413/README.md),
+  which nesemu uses too for the VRC7, and [its page](fm.md).
 
 The machine's side, the ports and the mix, is in `crates/msemu-core/src/bus.rs` and `lib.rs`.
 

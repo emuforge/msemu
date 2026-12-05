@@ -39,7 +39,7 @@ anything with a real console, as there was none to compare with, and nobody has 
   reasons, and its mistakes with them. This core's license would also rest on code whose history nobody here
   knows. Facts about hardware have neither problem.
 - **Facts are taken, and text, code and tables are not.** The YM2413's log-sine and exponent tables are
-  computed from published formulas in `chip-ym2413`, and not copied from anyone's table.
+  computed from published formulas in `chip-ym2413` (now forge's `forge-ym2413`), and not copied from anyone's table.
 - **Where the documents stop, the code says "guess".** Each chip's page lists its own, and
   [Status](status.md) the rest.
 
@@ -51,7 +51,7 @@ each project says of its values' origin,** before anyone read code. The person t
 
 - **The 15 melodic instruments come from emu2413, by Mitsutaka Okazaki (MIT),** whose author says that he
   estimated them from recordings of a real chip, and not from its ROM. That is his account; we did not check
-  it. They are in a crate of their own, `opll-patches`, with his license and credit. The agent who ported them
+  it. They are in a crate of their own, `opll-patches` (now forge's `forge-opll-patches`), with his license and credit. The agent who ported them
   did not write the FM chip, and the agents who wrote the FM chip did not read emu2413.
 - **The 3 rhythm instruments are silent.** emu2413 marks its rhythm values as taken from the VRC7, a related
   chip whose ROM was read from its die. A chip's ROM is not used here, so the person chose silence until a

@@ -21,7 +21,7 @@ and not to them. Each chip crate's `README.md` names what that chip rests on, in
 
 ## What is ported
 
-**The YM2413's 15 built-in melodic instruments** (`crates/opll-patches`) are a port of
+**The YM2413's 15 built-in melodic instruments** (forge's `forge-opll-patches`) are a port of
 the YM2413 set in **emu2413 by Mitsutaka Okazaki** (MIT), <https://github.com/digital-sound-antiques/emu2413>,
 tag 1.7.0. Its author describes these values as estimated from recordings of a real chip, and not
 copied from its ROM. That is credited as his account, and we did not check it. Those who ported them

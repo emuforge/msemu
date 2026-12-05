@@ -9,8 +9,8 @@ How msemu is put together, and how its parts run and talk to each other.
 | `forge-z80` | The Zilog Z80, exact to each bus cycle (forge's). |
 | `forge-sn76489` | The SN76489 sound chip, here Sega's kind inside the VDP (forge's). |
 | `chip-sms-vdp` | Sega's VDPs: the 315-5124, 315-5246 and the Game Gear's 315-5378, drawn lazily to the exact dot. |
-| `chip-ym2413` | Yamaha's YM2413 FM chip, made in batches. Its built-in instruments come from outside. |
-| `opll-patches` | The YM2413's built-in instruments: the part that is ported, from emu2413 (`ATTRIBUTION.md`). |
+| `forge-ym2413` | Yamaha's YM2413 FM chip, made in batches. Its built-in instruments come from outside (forge's). |
+| `forge-opll-patches` | The YM2413's built-in instruments: the part that is ported, from emu2413 (`ATTRIBUTION.md`; forge's). |
 | `msemu-core` | The consoles: the bus, the cartridges and their mappers, the controllers, the start without a BIOS, the frame and the mix. |
 
 The chip crates know no console; `msemu-core` joins them. The apps are around it:

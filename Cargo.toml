@@ -17,10 +17,13 @@ publish = false
 
 [workspace.dependencies]
 # How all state is saved. A pinned commit: forge is not changed from here, and a newer one is a change of this hash.
-forge-state = { git = "https://github.com/emuforge/forge", rev = "fb2cf8ad26cffc1c403ca5fabe59fdf64488bf82" }
+forge-state = { git = "https://github.com/emuforge/forge", rev = "11e208b9299e4252acbdfe67b5a113f1c555098b" }
 # The chips that know no console, in forge.
-forge-sn76489 = { git = "https://github.com/emuforge/forge", rev = "fb2cf8ad26cffc1c403ca5fabe59fdf64488bf82" }
-forge-z80 = { git = "https://github.com/emuforge/forge", rev = "fb2cf8ad26cffc1c403ca5fabe59fdf64488bf82" }
+forge-sn76489 = { git = "https://github.com/emuforge/forge", rev = "11e208b9299e4252acbdfe67b5a113f1c555098b" }
+forge-z80 = { git = "https://github.com/emuforge/forge", rev = "11e208b9299e4252acbdfe67b5a113f1c555098b" }
+forge-ym2413 = { git = "https://github.com/emuforge/forge", rev = "11e208b9299e4252acbdfe67b5a113f1c555098b" }
+# The YM2413's built-in instruments: the part that is ported (ATTRIBUTION.md).
+forge-opll-patches = { git = "https://github.com/emuforge/forge", rev = "11e208b9299e4252acbdfe67b5a113f1c555098b" }
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

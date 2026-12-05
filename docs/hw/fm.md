@@ -3,7 +3,7 @@
 The Japanese Master System has Yamaha's YM2413, also called OPLL, on its board, and the Mark III
 gets one from its FM Sound Unit. It plays nine FM channels of two operators each, or six channels and
 five rhythm sounds. Each channel plays one of 15 instruments built into the chip, or the one
-instrument that a program writes into it. The crate `chip-ym2413` emulates it and knows no console.
+instrument that a program writes into it. Forge's crate [`forge-ym2413`](https://github.com/emuforge/forge/blob/main/crates/forge-ym2413/README.md) emulates it and knows no console.
 
 The Z80 writes the chip's address at port $F0 and its data at port $F1; it cannot be read. Port $F2
 chooses what is heard and tells a program whether there is FM: that port is the machine's, and the

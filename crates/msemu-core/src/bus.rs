@@ -5,9 +5,9 @@
 //! cycle (the master clock over 5 and over 15), and the sound chips one.
 
 use chip_sms_vdp::Vdp;
-use chip_ym2413::Opll;
 use forge_sn76489::Psg;
 use forge_state::{StateIo, Stateful};
+use forge_ym2413::Opll;
 
 use crate::Console as Kind;
 use crate::cartridge::Cartridge;

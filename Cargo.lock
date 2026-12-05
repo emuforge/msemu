@@ -280,13 +280,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "chip-ym2413"
-version = "0.1.0"
-dependencies = [
- "forge-state",
-]
-
-[[package]]
 name = "claxon"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -607,7 +600,7 @@ checksum = "aa9a19cbb55df58761df49b23516a86d432839add4af60fc256da840f66ed35b"
 [[package]]
 name = "forge-app"
 version = "0.1.0"
-source = "git+https://github.com/emuforge/forge?rev=fb2cf8ad26cffc1c403ca5fabe59fdf64488bf82#fb2cf8ad26cffc1c403ca5fabe59fdf64488bf82"
+source = "git+https://github.com/emuforge/forge?rev=11e208b9299e4252acbdfe67b5a113f1c555098b#11e208b9299e4252acbdfe67b5a113f1c555098b"
 dependencies = [
  "android-activity",
  "cpal",
@@ -634,7 +627,7 @@ dependencies = [
 [[package]]
 name = "forge-disc"
 version = "0.1.0"
-source = "git+https://github.com/emuforge/forge?rev=fb2cf8ad26cffc1c403ca5fabe59fdf64488bf82#fb2cf8ad26cffc1c403ca5fabe59fdf64488bf82"
+source = "git+https://github.com/emuforge/forge?rev=11e208b9299e4252acbdfe67b5a113f1c555098b#11e208b9299e4252acbdfe67b5a113f1c555098b"
 dependencies = [
  "chd",
  "crc32fast",
@@ -645,7 +638,7 @@ dependencies = [
 [[package]]
 name = "forge-lab"
 version = "0.1.0"
-source = "git+https://github.com/emuforge/forge?rev=fb2cf8ad26cffc1c403ca5fabe59fdf64488bf82#fb2cf8ad26cffc1c403ca5fabe59fdf64488bf82"
+source = "git+https://github.com/emuforge/forge?rev=11e208b9299e4252acbdfe67b5a113f1c555098b#11e208b9299e4252acbdfe67b5a113f1c555098b"
 dependencies = [
  "serde",
  "serde_json",
@@ -655,7 +648,7 @@ dependencies = [
 [[package]]
 name = "forge-libretro"
 version = "0.1.0"
-source = "git+https://github.com/emuforge/forge?rev=fb2cf8ad26cffc1c403ca5fabe59fdf64488bf82#fb2cf8ad26cffc1c403ca5fabe59fdf64488bf82"
+source = "git+https://github.com/emuforge/forge?rev=11e208b9299e4252acbdfe67b5a113f1c555098b#11e208b9299e4252acbdfe67b5a113f1c555098b"
 dependencies = [
  "forge-app",
  "forge-disc",
@@ -668,12 +661,17 @@ dependencies = [
 [[package]]
 name = "forge-menu"
 version = "0.1.0"
-source = "git+https://github.com/emuforge/forge?rev=fb2cf8ad26cffc1c403ca5fabe59fdf64488bf82#fb2cf8ad26cffc1c403ca5fabe59fdf64488bf82"
+source = "git+https://github.com/emuforge/forge?rev=11e208b9299e4252acbdfe67b5a113f1c555098b#11e208b9299e4252acbdfe67b5a113f1c555098b"
+
+[[package]]
+name = "forge-opll-patches"
+version = "0.1.0"
+source = "git+https://github.com/emuforge/forge?rev=11e208b9299e4252acbdfe67b5a113f1c555098b#11e208b9299e4252acbdfe67b5a113f1c555098b"
 
 [[package]]
 name = "forge-pulse"
 version = "0.1.0"
-source = "git+https://github.com/emuforge/forge?rev=fb2cf8ad26cffc1c403ca5fabe59fdf64488bf82#fb2cf8ad26cffc1c403ca5fabe59fdf64488bf82"
+source = "git+https://github.com/emuforge/forge?rev=11e208b9299e4252acbdfe67b5a113f1c555098b#11e208b9299e4252acbdfe67b5a113f1c555098b"
 dependencies = [
  "log",
  "pulseaudio",
@@ -682,7 +680,7 @@ dependencies = [
 [[package]]
 name = "forge-sn76489"
 version = "0.1.0"
-source = "git+https://github.com/emuforge/forge?rev=fb2cf8ad26cffc1c403ca5fabe59fdf64488bf82#fb2cf8ad26cffc1c403ca5fabe59fdf64488bf82"
+source = "git+https://github.com/emuforge/forge?rev=11e208b9299e4252acbdfe67b5a113f1c555098b#11e208b9299e4252acbdfe67b5a113f1c555098b"
 dependencies = [
  "forge-state",
 ]
@@ -690,12 +688,12 @@ dependencies = [
 [[package]]
 name = "forge-state"
 version = "0.1.0"
-source = "git+https://github.com/emuforge/forge?rev=fb2cf8ad26cffc1c403ca5fabe59fdf64488bf82#fb2cf8ad26cffc1c403ca5fabe59fdf64488bf82"
+source = "git+https://github.com/emuforge/forge?rev=11e208b9299e4252acbdfe67b5a113f1c555098b#11e208b9299e4252acbdfe67b5a113f1c555098b"
 
 [[package]]
 name = "forge-sweep"
 version = "0.1.0"
-source = "git+https://github.com/emuforge/forge?rev=fb2cf8ad26cffc1c403ca5fabe59fdf64488bf82#fb2cf8ad26cffc1c403ca5fabe59fdf64488bf82"
+source = "git+https://github.com/emuforge/forge?rev=11e208b9299e4252acbdfe67b5a113f1c555098b#11e208b9299e4252acbdfe67b5a113f1c555098b"
 dependencies = [
  "forge-lab",
  "jpeg-encoder",
@@ -704,9 +702,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "forge-ym2413"
+version = "0.1.0"
+source = "git+https://github.com/emuforge/forge?rev=11e208b9299e4252acbdfe67b5a113f1c555098b#11e208b9299e4252acbdfe67b5a113f1c555098b"
+dependencies = [
+ "forge-state",
+]
+
+[[package]]
 name = "forge-z80"
 version = "0.1.0"
-source = "git+https://github.com/emuforge/forge?rev=fb2cf8ad26cffc1c403ca5fabe59fdf64488bf82#fb2cf8ad26cffc1c403ca5fabe59fdf64488bf82"
+source = "git+https://github.com/emuforge/forge?rev=11e208b9299e4252acbdfe67b5a113f1c555098b#11e208b9299e4252acbdfe67b5a113f1c555098b"
 dependencies = [
  "forge-state",
 ]
@@ -1290,11 +1296,11 @@ name = "msemu-core"
 version = "0.1.0"
 dependencies = [
  "chip-sms-vdp",
- "chip-ym2413",
+ "forge-opll-patches",
  "forge-sn76489",
  "forge-state",
+ "forge-ym2413",
  "forge-z80",
- "opll-patches",
  "sha1_smol",
 ]
 
@@ -1736,10 +1742,6 @@ name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
-
-[[package]]
-name = "opll-patches"
-version = "0.1.0"
 
 [[package]]
 name = "orbclient"

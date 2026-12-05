@@ -7,8 +7,8 @@
 //! give the same output on every machine.
 //!
 //! It is our own implementation from public documentation and tests (`ATTRIBUTION.md`). The chips
-//! are crates that know no console: `forge-z80` and `forge-sn76489` (forge's), `chip-sms-vdp` and
-//! `chip-ym2413`. **No BIOS is used:** the console starts the cartridge itself, as `docs/hw/boot.md`
+//! are crates that know no console: `forge-z80`, `forge-sn76489` and `forge-ym2413` (forge's), and
+//! `chip-sms-vdp`. **No BIOS is used:** the console starts the cartridge itself, as `docs/hw/boot.md`
 //! says.
 #![forbid(unsafe_code)]
 
@@ -20,9 +20,9 @@ pub mod paddle;
 pub mod phaser;
 
 use chip_sms_vdp::{LINE, Model, Picture, Vdp};
-use chip_ym2413::{DIVIDER as FM_DIVIDER, Opll, Patches};
 use forge_sn76489::{DIVIDER, Kind as PsgKind, Psg};
 use forge_state::{StateIo, Stateful};
+use forge_ym2413::{DIVIDER as FM_DIVIDER, Opll, Patches};
 use forge_z80::Cpu;
 
 pub use cartridge::{Cartridge, Error, Made, Mapper};
@@ -151,11 +151,11 @@ pub fn master_clock(video: Video) -> f64 {
 /// Bits 1 and 0 are unknown ("Port3E"): guess 1.
 const BOOT_MEMORY_CONTROL: u8 = 0b1010_1011;
 
-/// The built-in instruments of the YM2413: the part that is ported (`opll-patches`). Its three
+/// The built-in instruments of the YM2413: the part that is ported (`forge-opll-patches`). Its three
 /// rhythm instruments are zero, so the rhythm is silent (`docs/status.md`).
-const PATCHES: &Patches = &opll_patches::YM2413;
+const PATCHES: &Patches = &forge_opll_patches::YM2413;
 
-/// How much louder the FM chip is mixed than `chip-ym2413` makes it. The balance on a Japanese Master
+/// How much louder the FM chip is mixed than `forge-ym2413` makes it. The balance on a Japanese Master
 /// System is not measured. With 8, the same game's music peaks about as high on FM as on the PSG
 /// (Phantasy Star, Ys and Tensai Bakabon from Japan: about 9,000 against 11,000 to 12,000, with
 /// `msemu-dev`). Our choice, until somebody measures it. A louder sum is clipped.
