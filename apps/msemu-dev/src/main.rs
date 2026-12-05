@@ -12,8 +12,14 @@ use msemu_core::{Console, Device, Eye, Machine, Settings, Video};
 const USAGE: &str = "\
 usage: msemu-dev COMMAND GAME [options]
 
-  run      runs the frames, and says how long they took and what the last picture's hash is
+  run      runs the frames, and says how long they took and what the last picture's hash is,
+           with us, the CPU time of a frame in microseconds, and ram, a hash of the RAM
   shot     pictures after the frames --at (with commas), to --out-N.ppm
+  verify   hashes of each frame's memory, picture, sound and state, 8 bytes each, to --out
+  core     a hash of each frame's memory and state, 8 bytes, to --out
+  reload   fails unless the game goes on the same after states are loaded in the middle
+
+forge's tools/builds.py uses run, verify, core and reload to compare two builds.
 
   --frames N      N frames (default 600)
   --at A,B,...    `shot`: after which frames
@@ -141,6 +147,62 @@ fn knob(value: Option<&String>, frame: usize) -> u8 {
     }
 }
 
+/// A quick hash of bytes. It only tells whether something is the same.
+fn hash_bytes(mut h: u64, data: &[u8]) -> u64 {
+    let (words, rest) = data.as_chunks::<8>();
+    for word in words {
+        h = (h ^ u64::from_le_bytes(*word)).wrapping_mul(0x9e37_79b9_7f4a_7c15).rotate_left(29);
+    }
+    rest.iter().fold(h, |h, &byte| (h ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3))
+}
+
+/// Seconds that this thread ran for, without the time when others had the CPU. Where the system
+/// does not say that, it is the time that passed.
+fn cpu(start: Instant) -> f64 {
+    let ran = std::fs::read_to_string("/proc/thread-self/schedstat").ok();
+    let ran = ran.and_then(|text| text.split(' ').next()?.parse::<f64>().ok());
+    ran.map_or_else(|| start.elapsed().as_secs_f64(), |ns| ns / 1e9)
+}
+
+/// The four hashes of a frame that `verify` writes: memory, picture, sound and state.
+fn frame_hashes(machine: &mut Machine) -> [u64; 4] {
+    let picture: Vec<u8> = machine.picture().pixels.iter().flat_map(|c| c.to_le_bytes()).collect();
+    let sound: Vec<u8> = machine.sound().iter().flat_map(|s| s.to_le_bytes()).collect();
+    let state = machine.save_state();
+    [machine.ram(), &picture[..], &sound[..], &state[..]].map(|d| hash_bytes(1, d))
+}
+
+/// Goes back to a state in a machine that has since run other frames, and compares it with one
+/// that never did. Says how many frames were compared.
+fn reload(
+    frames: usize,
+    new: &dyn Fn() -> Machine,
+    step: &dyn Fn(&mut Machine, usize),
+) -> Result<usize, String> {
+    let (mut old, mut other) = (new(), new());
+    let (mut frame, mut checked) = (1, 0);
+    while frame <= frames {
+        step(&mut old, frame);
+        frame += 1;
+        if frame < 400 || frame % 500 != 400 {
+            continue;
+        }
+        let state = old.save_state();
+        (frame..(frame + 90).min(frames + 1)).for_each(|f| step(&mut other, f));
+        other.load_state(&state)?;
+        for f in frame..(frame + 60).min(frames + 1) {
+            step(&mut old, f);
+            step(&mut other, f);
+            if frame_hashes(&mut old) != frame_hashes(&mut other) {
+                return Err(format!("frame {f} differs, after the state of frame {frame}"));
+            }
+            checked += 1;
+        }
+        frame = (frame + 60).min(frames + 1);
+    }
+    Ok(checked)
+}
+
 /// FNV-1a over the picture's colours.
 fn hash(data: &[u16]) -> u64 {
     data.iter()
@@ -201,22 +263,32 @@ fn main() -> ExitCode {
     };
     let video = if has("--pal") { Video::Pal } else { Video::Ntsc };
     let settings = Settings { console, video, game_gear_file: Some(gg), ..Settings::default() };
-    let mut machine = match Machine::load(&file, &settings) {
-        Ok(machine) => machine,
-        Err(why) => {
-            eprintln!("{why}");
-            return ExitCode::from(3);
-        }
-    };
+    let mut devices = [None; 2];
     for (port, option) in ["--port1", "--port2"].into_iter().enumerate() {
         if let Some(name) = value(option) {
             let Some(device) = device(name) else {
                 eprint!("{option}: no device {name}\n{USAGE}");
                 return ExitCode::from(2);
             };
-            machine.plug(port, device);
+            devices[port] = Some(device);
         }
     }
+    let new = || -> Result<Machine, String> {
+        let mut machine = Machine::load(&file, &settings).map_err(|why| why.to_string())?;
+        for (port, device) in devices.iter().enumerate() {
+            if let Some(device) = *device {
+                machine.plug(port, device);
+            }
+        }
+        Ok(machine)
+    };
+    let mut machine = match new() {
+        Ok(machine) => machine,
+        Err(why) => {
+            eprintln!("{why}");
+            return ExitCode::from(3);
+        }
+    };
     let holds = match value("--hold").map(|spec| holds(spec)).transpose() {
         Ok(holds) => holds.unwrap_or_default(),
         Err(why) => {
@@ -231,12 +303,7 @@ fn main() -> ExitCode {
     let aim_in = |frame: usize| {
         aims.iter().find(|(from, to, _)| (*from..=*to).contains(&frame)).map(|&(.., dot)| dot)
     };
-    let mut eyes = String::new();
-    let last = if command == "shot" { at.iter().copied().max().unwrap_or(frames) } else { frames };
-    let start = Instant::now();
-    // The loudest sample, and how many frames had any sound that was not silence.
-    let (mut peak, mut heard) = (0i32, 0usize);
-    for frame in 1..=last {
+    let step = |machine: &mut Machine, frame: usize| {
         let mut held = [if has("--plays") { plays(frame) } else { 0 }, 0];
         for &(from, to, buttons, player) in &holds {
             if (from..=to).contains(&frame) {
@@ -249,6 +316,58 @@ fn main() -> ExitCode {
             machine.turn(port, knob(value("--knob"), frame));
         }
         machine.run_frame(held);
+    };
+    match command.as_str() {
+        "verify" | "core" => {
+            let Some(out) = value("--out") else {
+                eprintln!("--out is needed");
+                return ExitCode::from(2);
+            };
+            let mut bytes = Vec::with_capacity(frames * 32);
+            for frame in 1..=frames {
+                step(&mut machine, frame);
+                let [ram, picture, sound, state] = frame_hashes(&mut machine);
+                if command == "core" {
+                    bytes.extend(hash_bytes(ram, &state.to_le_bytes()).to_le_bytes());
+                } else {
+                    [ram, picture, sound, state].iter().for_each(|h| bytes.extend(h.to_le_bytes()));
+                }
+            }
+            if let Err(why) = std::fs::write(out, bytes) {
+                eprintln!("{out}: {why}");
+                return ExitCode::FAILURE;
+            }
+            println!("{frames} frames");
+            return ExitCode::SUCCESS;
+        }
+        "reload" => {
+            let new = || new().unwrap_or_else(|_| unreachable!("it was made once"));
+            return match reload(frames, &new, &step) {
+                Ok(checked) => {
+                    println!("{checked} frames after loading were the same");
+                    ExitCode::SUCCESS
+                }
+                Err(why) => {
+                    eprintln!("{why}");
+                    ExitCode::FAILURE
+                }
+            };
+        }
+        "run" | "shot" => {}
+        _ => {
+            eprint!("{USAGE}");
+            return ExitCode::from(2);
+        }
+    }
+    let mut eyes = String::new();
+    let last = if command == "shot" { at.iter().copied().max().unwrap_or(frames) } else { frames };
+    let start = Instant::now();
+    let before = cpu(start);
+    // The loudest sample, and how many frames had any sound that was not silence.
+    let (mut peak, mut heard) = (0i32, 0usize);
+    for frame in 1..=last {
+        let aim = aim_in(frame);
+        step(&mut machine, frame);
         if has("--eye-frames") {
             eyes.push(match machine.eye() {
                 Some(Eye::Left) => 'L',
@@ -274,8 +393,10 @@ fn main() -> ExitCode {
         }
     }
     let seconds = start.elapsed().as_secs_f64();
+    let us = (cpu(start) - before) * 1e6 / last.max(1) as f64;
+    let ram = hash_bytes(1, machine.ram());
     println!(
-        "{{\"frames\": {last}, \"seconds\": {seconds:.4}, \"fps\": {:.0}, \"picture\": \"{:016x}\", \"console\": \"{:?}\", \"mapper\": \"{:?}\", \"sound_peak\": {peak}, \"frames_with_sound\": {heard}}}",
+        "{{\"frames\": {last}, \"seconds\": {seconds:.4}, \"us\": {us:.2}, \"ram\": \"{ram:016x}\", \"fps\": {:.0}, \"picture\": \"{:016x}\", \"console\": \"{:?}\", \"mapper\": \"{:?}\", \"sound_peak\": {peak}, \"frames_with_sound\": {heard}}}",
         last as f64 / seconds,
         hash(machine.picture().pixels),
         machine.console(),

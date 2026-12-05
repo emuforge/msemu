@@ -350,6 +350,12 @@ impl Machine {
         master_clock(self.settings.video) / 5.0 / (LINE * self.bus.vdp.lines()) as f64
     }
 
+    /// The console's 8 KB of RAM, for tools that compare runs.
+    #[must_use]
+    pub fn ram(&self) -> &[u8] {
+        &self.bus.ram
+    }
+
     /// The game's saves, once it has used the cartridge's RAM.
     #[must_use]
     pub fn battery(&self) -> Option<&[u8]> {
