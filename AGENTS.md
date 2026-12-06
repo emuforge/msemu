@@ -95,8 +95,9 @@ There is no base. **Every agent that works on it gets these limits in its task, 
   System, Game Gear, Mega Drive, ColecoVision or MSX, or of any Z80, TMS9918, SN76489, Sega VDP or
   YM2413 core inside one, in any
   language or form (HDL too), whatever its license. Its README, license and file names may be read.
-  Leaked or confidential documents, such as Sega's own manuals of unstated origin. The console
-  maker's ROMs and firmware, and disassemblies of them. mdemu, which is ported from an emulator of
+  Leaked or confidential documents, such as Sega's own manuals of unstated origin. Disassemblies
+  of the console maker's ROMs and firmware, and their bytes; the original can only be watched
+  where it meets the game ([how](https://github.com/emuforge/harness/blob/main/guides/firmware.md)). mdemu, which is ported from an emulator of
   these consoles.
 - **Facts are taken, and text, code and tables are not copied.** A table that is in the hardware is
   made from a published formula or measurement. Where only a dump or an emulator has it, the gap is
@@ -111,8 +112,10 @@ There is no base. **Every agent that works on it gets these limits in its task, 
   into `forge-ym2413` as data from a crate of its own (forge's `forge-opll-patches`), with its
   source's license and credit. Who writes `forge-ym2413` does not read that source, and who ports
   the data writes nothing else.
-- **No BIOS:** the Master System's and Game Gear's are never used. Our own start-up leaves what
-  documents say a game finds (`docs/hw/boot.md`).
+- **No BIOS is needed:** our own start-up leaves what documents say a game finds
+  (`docs/hw/boot.md`). The Master System's and Game Gear's BIOS can be watched, never read
+  ([how](https://github.com/emuforge/harness/blob/main/guides/firmware.md)): from a dump of a developer's own console, behind a `firmware` feature of the
+  developer program with forge's `forge-firmware`, which `msemu-dev` does not have yet.
 
 ### Fast by design
 
