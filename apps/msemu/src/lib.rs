@@ -155,6 +155,7 @@ pub static EMULATOR: Emulator = Emulator {
     commit: option_env!("EMUFORGE_BUILD_COMMIT"),
     files: &["sms", "gg", "zip"],
     buttons: &BUTTONS,
+    own_screen: false,
     settings: &SETTINGS,
     help: "\
 Keys: arrows or W A S D, Z (1), X (2), Enter (pause or start), Backspace (reset)
