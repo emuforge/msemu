@@ -90,6 +90,7 @@ const fn port(name: &'static str, label: &'static str) -> Setting {
         at_reset: false,
         on_controls: true,
         excludes: "",
+        per_game: false,
     }
 }
 
@@ -111,6 +112,7 @@ static SETTINGS: [Setting; 5] = [
         at_reset: true,
         on_controls: false,
         excludes: "",
+        per_game: false,
     },
     Setting {
         name: "region",
@@ -120,6 +122,7 @@ static SETTINGS: [Setting; 5] = [
         at_reset: true,
         on_controls: false,
         excludes: "",
+        per_game: false,
     },
     port("port_a", "Port 1"),
     port("port_b", "Port 2"),
@@ -135,6 +138,7 @@ static SETTINGS: [Setting; 5] = [
         at_reset: false,
         on_controls: false,
         excludes: "",
+        per_game: false,
     },
 ];
 
@@ -153,7 +157,7 @@ pub static EMULATOR: Emulator = Emulator {
     name: "msemu",
     version: env!("CARGO_PKG_VERSION"),
     commit: option_env!("EMUFORGE_BUILD_COMMIT"),
-    files: &["sms", "gg", "zip"],
+    files: &["gg", "sms"],
     buttons: &BUTTONS,
     own_screen: false,
     settings: &SETTINGS,
@@ -167,7 +171,7 @@ Port 1 and Port 2 in the controls say what is plugged in:
                       button 1 is its button. \"Paddle\" is the one sold in Japan, for a Japanese
                       console; \"Paddle (export)\" is the one that games look for elsewhere
   The mouse is the first port's that has one of these. The Game Gear has no ports.",
-    load: |_, _| Err("msemu opens games by their path".into()),
+    load: Game::load,
 };
 
 fn held_buttons(held: u16) -> u16 {
@@ -265,16 +269,18 @@ impl Game {
         }
     }
 
-    fn open(path: &Path, start: &Start) -> Result<Box<dyn Console>, String> {
-        let (data, gg) = read(path)?;
+    fn load(data: &[u8], start: &Start) -> Result<Box<dyn Console>, String> {
+        let gg = start.game_name().is_some_and(|name| {
+            Path::new(name).extension().is_some_and(|end| end.eq_ignore_ascii_case("gg"))
+        });
         let console = match usize::try_from(start[CONSOLE]).unwrap_or(0) {
             0 => None,
             choice => CONSOLES.get(choice - 1).copied(),
         };
         let video = if start[REGION] == 1 { Video::Pal } else { Video::Ntsc };
         let settings = Settings { console, video, game_gear_file: Some(gg), ..Settings::default() };
-        let machine = Machine::load(&data, &settings).map_err(|e| e.to_string())?;
-        Ok(Box::new(Self::new(machine, data, start.settings())))
+        let machine = Machine::load(data, &settings).map_err(|e| e.to_string())?;
+        Ok(Box::new(Self::new(machine, data.to_vec(), start.settings())))
     }
 }
 
@@ -386,8 +392,8 @@ impl Console for Game {
     }
 }
 
-/// The core as a front end takes it: a game is opened by its path.
-pub static CORE: Core = Core { emulator: &EMULATOR, opens: Opens::Paths(Game::open) };
+/// The core as a front end takes it: a game is read whole, and its filename says whether it is `.gg`.
+pub static CORE: Core = Core { emulator: &EMULATOR, opens: Opens::Files };
 
 /// What the desktop knows the app by: its id, its icon and its desktop entry (forge-app's
 /// `desktop`). A front end can show the icon too.
@@ -401,7 +407,7 @@ pub const DESKTOP: forge_app::desktop::App = forge_app::desktop::App {
 #[cfg(not(target_os = "android"))]
 pub fn main() -> std::process::ExitCode {
     forge_app::desktop::set(DESKTOP);
-    forge_app::standalone::main_with_paths(&EMULATOR, Game::open)
+    forge_app::standalone::main(&EMULATOR)
 }
 
 /// Where Android starts the app (forge-app's NativeActivity). A front end with several cores in
@@ -410,7 +416,7 @@ pub fn main() -> std::process::ExitCode {
 #[allow(unsafe_code, reason = "the activity finds the app by this name")]
 #[unsafe(no_mangle)]
 fn android_main(app: forge_app::standalone::AndroidApp) {
-    forge_app::standalone::android_main_with_paths(&EMULATOR, Game::open, app);
+    forge_app::standalone::android_main(&EMULATOR, app);
 }
 
 #[cfg(test)]
