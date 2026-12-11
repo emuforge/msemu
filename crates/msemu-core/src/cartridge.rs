@@ -111,6 +111,14 @@ impl Cartridge {
     /// # Errors
     /// The file is empty or too big.
     pub fn load(file: &[u8]) -> Result<Self, Error> {
+        Self::load_with_mapper(file, None)
+    }
+
+    /// A cartridge from a file of its ROM, with an optional forced [`Mapper`] override.
+    ///
+    /// # Errors
+    /// The file is empty or too big.
+    pub fn load_with_mapper(file: &[u8], forced: Option<Mapper>) -> Result<Self, Error> {
         if file.is_empty() {
             return Err(Error::Empty);
         }
@@ -120,12 +128,16 @@ impl Cartridge {
         let sha1 = sha1_smol::Sha1::from(file).digest().to_string();
         let table = BOARDS.iter().find(|(sum, _)| *sum == sha1).map(|&(_, mapper)| mapper);
         let codemasters = codemasters_header(file);
-        let mapper = table.unwrap_or(if codemasters { Mapper::Codemasters } else { Mapper::Sega });
+        let mapper = forced.or(table).unwrap_or(if codemasters {
+            Mapper::Codemasters
+        } else {
+            Mapper::Sega
+        });
         let mut cartridge = Self {
             rom: file.to_vec(),
             mask: file.len().next_power_of_two() - 1,
             mapper,
-            guessed: table.is_none() && !codemasters,
+            guessed: forced.is_none() && table.is_none() && !codemasters,
             registers: [0; 6],
             windows: [Source::Rom(0); 6],
             reversed: [false; 6],

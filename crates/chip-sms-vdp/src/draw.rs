@@ -471,7 +471,8 @@ impl Vdp {
         let zoom = r[1] & 1 != 0;
         let height: u8 = (if tall { 16 } else { 8 }) << u8::from(zoom);
         let base = u16::from(r[5] & 0x7E) << 7;
-        let mut found = [(0u8, 0u8); 8];
+        let mut found = [(0u8, 0u8); 64];
+        let limit = if self.no_sprite_limit { 64 } else { 8 };
         let mut count = 0;
         for i in 0..64u16 {
             let y = self.vram[usize::from(base | i)];
@@ -480,7 +481,7 @@ impl Vdp {
             }
             let row = v.wrapping_sub(y).wrapping_sub(1);
             if row < height {
-                if count == 8 {
+                if count == limit {
                     if counts {
                         self.overflow_pending = true;
                     }
@@ -539,7 +540,8 @@ impl Vdp {
         let size = r[1] & 2 != 0;
         let mag = r[1] & 1 != 0;
         let height: u8 = (if size { 16 } else { 8 }) << u8::from(mag);
-        let mut found = [(0u8, 0u8); 4];
+        let mut found = [(0u8, 0u8); 32];
+        let limit = if self.no_sprite_limit { 32 } else { 4 };
         let mut count = 0;
         let mut stop = 31;
         let mut fifth = None;
@@ -551,7 +553,7 @@ impl Vdp {
             }
             let row = v.wrapping_sub(y).wrapping_sub(1);
             if row < height {
-                if count == 4 {
+                if count == limit {
                     fifth = Some(i);
                     stop = i;
                     break;

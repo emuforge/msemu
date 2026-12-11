@@ -15,9 +15,9 @@ workspace = true
 
 [dependencies]
 # For reading a game from a file or a .zip. The same commit as the app's.
-forge-app = { git = "https://github.com/emuforge/forge", rev = "529420554e3878df9f7e3786d7948060efa1bc40" }
+forge-app = { git = "https://github.com/emuforge/forge", rev = "aa763e82de217eb328910a21fc2ad2e3eea65808" }
 # The whole lab of a stepped console.
-forge-sweep = { git = "https://github.com/emuforge/forge", rev = "529420554e3878df9f7e3786d7948060efa1bc40" }
+forge-sweep = { git = "https://github.com/emuforge/forge", rev = "aa763e82de217eb328910a21fc2ad2e3eea65808" }
 msemu-core = { path = "../../crates/msemu-core" }
 # How the app reads a game, and finds a Game Gear game by its file's name.
 msemu = { path = "../msemu", default-features = false }

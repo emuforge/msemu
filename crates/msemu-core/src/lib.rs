@@ -19,14 +19,14 @@ pub mod lab;
 pub mod paddle;
 pub mod phaser;
 
-use chip_sms_vdp::{LINE, Model, Picture, Vdp};
+use chip_sms_vdp::{LINE, Model, Vdp};
 use forge_sn76489::{DIVIDER, Kind as PsgKind, Psg};
 use forge_state::{StateIo, Stateful};
 use forge_ym2413::{DIVIDER as FM_DIVIDER, Opll, Patches};
 use forge_z80::Cpu;
 
 pub use cartridge::{Cartridge, Error, Made, Mapper};
-pub use chip_sms_vdp::Video;
+pub use chip_sms_vdp::{Picture, Video};
 pub use input::Device;
 
 use crate::bus::{Bus, VDP_CLOCKS};
@@ -135,6 +135,11 @@ pub struct Settings {
     /// headers are for the Game Gear run in its Master System mode, as their files say. Without
     /// it, the header decides.
     pub game_gear_file: Option<bool>,
+    /// Optional YM2413 FM Sound Unit override (`None` = Auto from console, `Some(true)` = On,
+    /// `Some(false)` = Off). Ignored on Game Gear.
+    pub fm_sound: Option<bool>,
+    /// Optional cartridge mapper override (`None` = Auto).
+    pub mapper: Option<Mapper>,
 }
 
 /// The master clock in Hz: 53.693175 MHz on NTSC, 53.203424 MHz on PAL (SMS Power!'s "Clock Rate").
@@ -174,6 +179,10 @@ pub struct Machine {
     start_held: bool,
     /// The sound of the last frame, made from both chips.
     mixed: Vec<i16>,
+    /// Optional FM mix volume percentage (`100` = stock balance, skipped from savestates).
+    fm_volume: u16,
+    /// Optional PSG mix volume percentage (`100` = stock balance, skipped from savestates).
+    psg_volume: u16,
 }
 
 impl Machine {
@@ -182,7 +191,7 @@ impl Machine {
     /// # Errors
     /// The file is no cartridge.
     pub fn load(file: &[u8], settings: &Settings) -> Result<Self, Error> {
-        let cartridge = Cartridge::load(file)?;
+        let cartridge = Cartridge::load_with_mapper(file, settings.mapper)?;
         let made = cartridge.made();
         let console = settings.console.unwrap_or(Console::for_file(made, settings.game_gear_file));
         let video = if console.game_gear() { Video::Ntsc } else { settings.video };
@@ -196,13 +205,18 @@ impl Machine {
                 .game_gear_file
                 .map_or(matches!(made, Some(Made::SmsJapan | Made::SmsExport)), |gg| !gg);
         vdp.set_sms_mode(sms_mode);
+        let fm_enabled = if console.game_gear() {
+            false
+        } else {
+            settings.fm_sound.unwrap_or_else(|| console.fm())
+        };
         let mut bus = Bus {
             kind: console,
             cartridge,
             ram: [settings.ram_fill; 0x2000],
             vdp,
             psg: Psg::new(PsgKind::Sega),
-            fm: console.fm().then(|| Opll::new(PATCHES)),
+            fm: fm_enabled.then(|| Opll::new(PATCHES)),
             ports: input::Ports::default(),
             sensed: 0,
             sampled: [128; 2],
@@ -216,7 +230,16 @@ impl Machine {
         bus.ram[0] = BOOT_MEMORY_CONTROL;
         let mixed = Vec::with_capacity(forge_sn76489::ROOM * 2);
         let settings = Settings { video, ..*settings };
-        Ok(Self { cpu: Cpu::new(), bus, settings, console, start_held: false, mixed })
+        Ok(Self {
+            cpu: Cpu::new(),
+            bus,
+            settings,
+            console,
+            start_held: false,
+            mixed,
+            fm_volume: 100,
+            psg_volume: 100,
+        })
     }
 
     /// The cartridge.
@@ -274,19 +297,45 @@ impl Machine {
         let control = self.bus.audio_control;
         let psg_on = self.bus.fm.is_none() || control & 1 == control >> 1 & 1;
         let fm = self.bus.fm.as_ref().filter(|_| control & 0x01 != 0).map(Opll::samples);
+        let custom_vol = self.fm_volume != 100 || self.psg_volume != 100;
+        let fm_vol = i32::from(self.fm_volume);
+        let psg_vol = i32::from(self.psg_volume);
         for (at, pair) in self.bus.psg.samples().as_chunks::<2>().0.iter().enumerate() {
-            let fm = fm.map_or(0, |fm| {
+            let mut fm = fm.map_or(0, |fm| {
                 let time = at as u64 * DIVIDER;
                 let (index, part) = ((time / FM_DIVIDER) as usize, (time % FM_DIVIDER) as i64);
                 let a = i64::from(fm.get(index).copied().unwrap_or(0));
                 let b = i64::from(fm.get(index + 1).copied().unwrap_or(a as i16));
                 ((a + (b - a) * part / FM_DIVIDER as i64) * FM_GAIN) as i32
             });
+            if custom_vol {
+                fm = fm * fm_vol / 100;
+            }
             for &side in pair {
-                let psg = if psg_on { i32::from(side) } else { 0 };
+                let mut psg = if psg_on { i32::from(side) } else { 0 };
+                if custom_vol {
+                    psg = psg * psg_vol / 100;
+                }
                 self.mixed.push((psg + fm).clamp(i16::MIN.into(), i16::MAX.into()) as i16);
             }
         }
+    }
+
+    /// Sets FM and PSG mix percentages (100 = stock hardware balance).
+    pub fn set_audio_volumes(&mut self, fm_percent: u16, psg_percent: u16) {
+        self.fm_volume = fm_percent;
+        self.psg_volume = psg_percent;
+    }
+
+    /// Lifts or restores the VDP's per-scanline sprite limit.
+    pub fn set_no_sprite_limit(&mut self, enabled: bool) {
+        self.bus.vdp.set_no_sprite_limit(enabled);
+    }
+
+    /// Whether the YM2413 FM Sound Unit is active on this machine.
+    #[must_use]
+    pub fn has_fm(&self) -> bool {
+        self.bus.fm.is_some()
     }
 
     /// Plugs a device into a controller port: 0 for port A (player 1's), 1 for port B. It can be
@@ -332,6 +381,12 @@ impl Machine {
         self.bus.vdp.picture()
     }
 
+    /// The full 256-pixel-wide active VDP picture (revealing the extended 256x192 area on Game Gear).
+    #[must_use]
+    pub fn extended_picture(&self) -> Picture<'_> {
+        self.bus.vdp.full_picture()
+    }
+
     /// The sound of the last frame: left and right in turn.
     #[must_use]
     pub fn sound(&self) -> &[i16] {
@@ -354,6 +409,12 @@ impl Machine {
     #[must_use]
     pub fn ram(&self) -> &[u8] {
         &self.bus.ram
+    }
+
+    /// Mutable slice to the console's 8 KB of RAM, for front ends and memory tools.
+    #[must_use]
+    pub fn ram_mut(&mut self) -> &mut [u8] {
+        &mut self.bus.ram
     }
 
     /// The game's saves, once it has used the cartridge's RAM.

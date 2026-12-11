@@ -13,13 +13,33 @@ publish.workspace = true
 workspace = true
 
 [features]
-default = ["activity"]
+default = [
+    "activity",
+    "overscan",
+    "gg_extended",
+    "glasses_3d",
+    "lcd",
+    "no_sprite_limit",
+    "ntsc",
+    "audio_mix",
+]
 # Android's entry point (`android_main`), for this app's own APK. A front end that links several
 # cores into one library has its own, and turns this off (`default-features = false`).
 activity = []
+# Default-built optional extras (each is zero-cost when set to Off / Stock).
+overscan = ["dep:forge-extra-overscan"]
+gg_extended = []
+glasses_3d = []
+lcd = ["dep:forge-extra-lcd"]
+no_sprite_limit = []
+ntsc = ["dep:forge-extra-ntsc"]
+audio_mix = []
 
 [dependencies]
 # A pinned commit: forge is not changed from here, and a newer one is a change of this hash. The
 # same commit as forge-state's in the workspace.
-forge-app = { git = "https://github.com/emuforge/forge", rev = "529420554e3878df9f7e3786d7948060efa1bc40" }
+forge-app = { git = "https://github.com/emuforge/forge", rev = "aa763e82de217eb328910a21fc2ad2e3eea65808" }
+forge-extra-lcd = { git = "https://github.com/emuforge/forge", rev = "aa763e82de217eb328910a21fc2ad2e3eea65808", optional = true }
+forge-extra-ntsc = { git = "https://github.com/emuforge/forge", rev = "aa763e82de217eb328910a21fc2ad2e3eea65808", optional = true }
+forge-extra-overscan = { git = "https://github.com/emuforge/forge", rev = "aa763e82de217eb328910a21fc2ad2e3eea65808", optional = true }
 msemu-core = { path = "../../crates/msemu-core" }

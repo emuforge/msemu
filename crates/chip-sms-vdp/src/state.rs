@@ -64,6 +64,7 @@ impl Stateful for Vdp {
                 shown_kind,
                 shown_active,
                 shown_backdrop,
+                no_sprite_limit: _,
             } = self;
             sms_mode.state(io);
             io.bytes(&mut vram[..]);

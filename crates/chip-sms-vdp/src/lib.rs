@@ -161,6 +161,8 @@ pub struct Vdp {
     pub(crate) shown_active: u16,
     /// The backdrop colour then (the Game Gear's shrunk picture has it above and below).
     pub(crate) shown_backdrop: u16,
+    /// Optional runtime toggle to lift per-scanline sprite caps (skipped from savestates).
+    pub(crate) no_sprite_limit: bool,
 }
 
 impl Vdp {
@@ -209,7 +211,13 @@ impl Vdp {
             shown_kind: if gg { SHOWN_WINDOW } else { SHOWN_FULL },
             shown_active: 192,
             shown_backdrop: 0,
+            no_sprite_limit: false,
         }
+    }
+
+    /// Lifts or restores the VDP's per-scanline sprite limit (8 in Mode 4, 4 in TI modes).
+    pub fn set_no_sprite_limit(&mut self, enabled: bool) {
+        self.no_sprite_limit = enabled;
     }
 
     /// Which chip it is.
@@ -490,6 +498,13 @@ impl Vdp {
             _ => (GG_WIDTH, GG_HEIGHT),
         };
         Picture { pixels: &self.finished[..width * height], width, height }
+    }
+
+    /// The full 256-pixel-wide active VDP picture (including off-window areas on Game Gear).
+    #[must_use]
+    pub fn full_picture(&self) -> Picture<'_> {
+        let height = usize::from(self.shown_active);
+        Picture { pixels: &self.drawing[..WIDTH * height], width: WIDTH, height }
     }
 
     /// The picture as it is being drawn: 256 dots wide on every chip (the Game Gear's too, not its
