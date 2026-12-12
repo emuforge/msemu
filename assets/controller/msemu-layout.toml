@@ -1,0 +1,83 @@
+version = 1
+emulator = "msemu"
+viewbox = [400, 260]
+
+[[control]]
+id = "up"
+label = "Up"
+group = "dpad"
+shape = "dpad_arm"
+x = 0.2500
+y = 0.4462
+r = 0.0325
+analog = false
+
+[[control]]
+id = "down"
+label = "Down"
+group = "dpad"
+shape = "dpad_arm"
+x = 0.2500
+y = 0.6154
+r = 0.0325
+analog = false
+
+[[control]]
+id = "left"
+label = "Left"
+group = "dpad"
+shape = "dpad_arm"
+x = 0.1950
+y = 0.5308
+r = 0.0325
+analog = false
+
+[[control]]
+id = "right"
+label = "Right"
+group = "dpad"
+shape = "dpad_arm"
+x = 0.3050
+y = 0.5308
+r = 0.0325
+analog = false
+
+[[control]]
+id = "start"
+label = "Pause"
+group = "center"
+shape = "rect"
+x = 0.4400
+y = 0.4692
+r = 0.0400
+analog = false
+
+[[control]]
+id = "reset"
+label = "Reset"
+group = "center"
+shape = "rect"
+x = 0.5600
+y = 0.4692
+r = 0.0400
+analog = false
+
+[[control]]
+id = "1"
+label = "Button 1"
+group = "face"
+shape = "rect"
+x = 0.6750
+y = 0.5462
+r = 0.0450
+analog = false
+
+[[control]]
+id = "2"
+label = "Button 2"
+group = "face"
+shape = "rect"
+x = 0.8000
+y = 0.5462
+r = 0.0450
+analog = false
