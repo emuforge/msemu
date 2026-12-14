@@ -19,7 +19,7 @@ two share the Z80 and the sound chip, which are forge's.
 | to write it from scratch, and its license, **MPL-2.0**, before any code | the survey before that: which documents, test data and programs there are, under which licenses, and where the documents stop |
 | **that the chips every Z80 console shares are crates of their own,** in forge | wrote the interfaces between the parts first, so that agents could write the chips at the same time |
 | **that a cartridge's mapper comes from our own table and from what the cartridge does,** and from no other emulator's list | wrote the ways to find a mapper, and the lab that records which one each cartridge had |
-| **that the YM2413's built-in instruments are ported,** from which source, and **that its rhythm instruments stay silent** rather than come from a chip's ROM | surveyed the sources by their licenses alone, before anyone read their code, and ported only what was decided |
+| **that the YM2413's built-in instruments are ported,** from which source, and later (2026-12-04) **to include emu2413's VRC7 rhythm patches as a guess** rather than silence | surveyed the sources by their licenses alone, before anyone read their code, and ported only what was decided |
 | what is in the database: retail games, Tec Toy's Brazilian ones too, Game Gear games as titles of their own, and no photo programs | built the lab that makes the database's results, and tried it on a few games |
 | the logo, from drawings of the console's red control panel and its "power on" arrow | wrote all of the code, the tests and these pages |
 

@@ -32,13 +32,23 @@ A `.gg` file is a Game Gear game, whatever its header says; otherwise the header
 which console it is for ([the consoles](hw/consoles.md#auto)). The menu's "Console" setting can choose
 another, and "Port 1" and "Port 2" under the controls say what is plugged in.
 
-**The libretro core** is a library of its own, which the app puts into a libretro front end's folder of
-cores, with its `.info`:
+**The libretro / `forge-c` core** (`apps/msemu-libretro`) dual-exports both the libretro API
+(`retro_*`) and the emuforge C API (`emuforge_*` v0.2). The standalone app installs the libretro
+library and its `.info` file into a front end's cores folder:
 
-```
+```sh
 cargo build --release -p msemu -p msemu-libretro
 target/release/msemu --install-libretro DIR
 ```
+
+**The WebAssembly core** (`apps/msemu-wasm`) builds for `wasm32-unknown-unknown`:
+
+```sh
+cargo build --release --target wasm32-unknown-unknown -p msemu-wasm
+```
+
+For full multi-platform release packaging (Linux glibc/musl, macOS universal, iOS, Windows,
+Android, and WebAssembly), see [Releasing](releasing.md).
 
 ## Without a window
 
@@ -87,7 +97,9 @@ for the FM chip and `--pal` for PAL, as `--every` only picks files.
 
 It is the Markdown in `docs/`, and emuforge.org makes the pages. The harness says
 [how it is written](https://github.com/emuforge/harness/blob/main/guides/documentation.md).
-`forge-docs check .` (or `tools/check.sh markdown`) checks it.
+`forge-docs check .` (or `tools/check.sh markdown`) checks it. Release notes live in
+[Releases](releases.md) and are updated on `main` before tagging a stable release
+([Releasing](releasing.md)).
 
 ## The lab
 

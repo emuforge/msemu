@@ -17,9 +17,10 @@ The chip crates know no console; `msemu-core` joins them. The apps are around it
 
 | App | What it is |
 |---|---|
-| `apps/msemu` | The app: forge's `forge-app`, with what msemu says of its consoles. Standalone, `--core`, and the core that a front end loads. |
-| `apps/msemu-libretro` | The libretro core: forge's adapter over the app's core. Nothing in it is msemu's own. |
-| `apps/msemu-dev` | Runs the core without a window, to time it and to take pictures ([Development](development.md)). |
+| `apps/msemu` | The app: forge's `forge-app`, with what msemu says of its consoles and default-built optional extras. Standalone, `--control`, `--core`, and the `CORE` struct that front ends load. |
+| `apps/msemu-libretro` | The loadable native core: dual-exports libretro (`retro_*`) via `forge-libretro` and the emuforge C API (`emuforge_*` v0.2) via `forge-c`, with embedded icon and controller layout assets. |
+| `apps/msemu-wasm` | The WebAssembly core: forge's `forge-wasm` zero-import adapter over `msemu::CORE`. |
+| `apps/msemu-dev` | Runs the core without a window, to time it, take pictures, and compare builds ([Development](development.md)). |
 | `apps/msemu-lab` | The compatibility lab, on forge's `forge-sweep`. |
 
 ## Time
@@ -102,6 +103,7 @@ and the bus answers each one with no wait.
   224 or 240 rows on the Master Systems, and 160 x 144 on the Game Gear.
 - **The sound** is both chips mixed, as 16-bit stereo at the PSG's rate: 44,744 samples a second on
   NTSC.
-- **Savestates** have the whole console, through forge's `forge-state`: the Z80, the RAM, the cartridge,
-  the VDP, the PSG, the FM chip where there is one, the ports and the devices' state, each in a section
-  with a version. Older versions are still read.
+- **Savestates** have the whole console, through forge's `forge-state`: root section `MSCO` (v1)
+  wrapping `Z80 ` (v1) and `MSBS` (v2, still reading v1), which nests `CART` (v1), `SVDP` (v1),
+  `SN76` (v1), and optional `OPLL` (v1). See [Savestates](savestates.md) for the exact layout,
+  file wrapper, validation, and layout-test rules.

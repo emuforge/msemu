@@ -2,15 +2,21 @@
 
 [msemu](README.md)
 
+# Using and building
+
+- [Using msemu](using.md)
 - [Status](status.md)
 - [Features](features.md)
-- [How it was made](how-it-was-made.md)
 - [Development](development.md)
+- [Releasing](releasing.md)
+- [Releases](releases.md)
 
 # Design
 
 - [Architecture](architecture.md)
 - [Performance](performance.md)
+- [Savestates](savestates.md)
+- [How it was made](how-it-was-made.md)
 
 # Hardware and formats
 

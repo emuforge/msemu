@@ -1,26 +1,46 @@
 # msemu
 
-A Master System, Mark III and Game Gear emulator core in Rust, part of [emuforge](https://emuforge.org).
-These pages are for people who build it and work on it, and for those who want to know how these
-consoles work.
+msemu is a Sega Master System, Mark III, and Game Gear emulator core written in pure safe Rust,
+part of [emuforge](https://emuforge.org).
 
-**About msemu**
+These pages are built from the `docs/` folder of [the repository](https://github.com/emuforge/msemu)
+at `main`. Per-game test results live in the
+[compatibility database](https://emuforge.org/emulators/msemu/compatibility/), never in these pages.
 
-- [Status](status.md): what works today
-- [Features](features.md): the base and the console's hardware, and what is there
-- [How it was made](how-it-was-made.md): how agents and a person wrote it from public documents, tests and
-  what games do, and what that can show
-- [Development](development.md): how to build, check and test it
+## Using and building
 
-**How it works**
+- **[Using msemu](using.md)**: running games, controls (including Light Phaser and Paddle), menu
+  settings, default-built extras, saves, and platform notes.
+- **[Status](status.md)**: what console subsystems and apps are implemented, commandments
+  remaining, and known gaps.
+- **[Features](features.md)**: emuforge base features, Master System / Game Gear hardware coverage,
+  and optional extras.
+- **[Development](development.md)**: building, `tools/check.sh`, `msemu-dev`, `msemu-lab`, and
+  external test programs.
+- **[Releasing](releasing.md)**: CI workflows, published artifacts for each platform, and local
+  release builds.
+- **[Releases](releases.md)**: release notes for versioned releases.
 
-- [Architecture](architecture.md): its parts, their clocks, how a frame goes, how the parts talk to each
-  other, and what runs late
-- [Performance](performance.md): how the core is kept cheap, and how fast it is
-- [The hardware](hw/README.md): a page for each part of the consoles
-  - [The Z80 and what it sees](hw/cpu.md), and [cartridges and mappers](hw/cartridges.md)
-  - [The video chip](hw/vdp.md)
-  - [Sound](hw/sound.md), with [the FM sound chip](hw/fm.md)
-  - [The controllers](hw/controllers.md)
-  - [The Game Gear](hw/game-gear.md), and [the consoles and regions](hw/consoles.md)
-  - [Starting without a BIOS](hw/boot.md)
+## Design
+
+- **[Architecture](architecture.md)**: crates, apps, clocks, frame loop, subsystem interactions,
+  and lazy catch-up.
+- **[Performance](performance.md)**: how the core stays cheap with identical output, and measured
+  timings.
+- **[Savestates](savestates.md)**: `forge-state` file wrapper, ordered sections and versions,
+  validation, and layout tests.
+- **[How it was made](how-it-was-made.md)**: owner decisions, agent work, verification methods, and
+  caveats.
+
+## Hardware and formats
+
+- **[The hardware](hw/README.md)**: dedicated reference pages for [the Z80 and what it sees](hw/cpu.md),
+  [cartridges and mappers](hw/cartridges.md), [the video chip](hw/vdp.md), [sound](hw/sound.md),
+  [the FM sound chip](hw/fm.md), [the controllers](hw/controllers.md),
+  [the Game Gear](hw/game-gear.md), [the consoles and regions](hw/consoles.md), and
+  [starting without a BIOS](hw/boot.md).
+
+msemu is our own implementation written from public hardware documentation and tests (with YM2413
+built-in instruments ported from emu2413), licensed under the Mozilla Public License 2.0
+([COPYING](../COPYING)). Full credits are in [Attribution](../ATTRIBUTION.md). No game, BIOS, or
+other console data is included.
