@@ -179,6 +179,8 @@ pub struct Machine {
     start_held: bool,
     /// The sound of the last frame, made from both chips.
     mixed: Vec<i16>,
+    /// When `true`, [`Machine::sound`] returns `self.bus.psg.samples()` directly without copying.
+    direct_psg: bool,
     /// Optional FM mix volume percentage (`100` = stock balance, skipped from savestates).
     fm_volume: u16,
     /// Optional PSG mix volume percentage (`100` = stock balance, skipped from savestates).
@@ -237,6 +239,7 @@ impl Machine {
             console,
             start_held: false,
             mixed,
+            direct_psg: false,
             fm_volume: 100,
             psg_volume: 100,
         })
@@ -294,29 +297,56 @@ impl Machine {
     /// are the same. The Mark III keeps only bit 0 (`Bus::output`).
     fn mix(&mut self) {
         self.mixed.clear();
+        self.direct_psg = false;
         let control = self.bus.audio_control;
         let psg_on = self.bus.fm.is_none() || control & 1 == control >> 1 & 1;
         let fm = self.bus.fm.as_ref().filter(|_| control & 0x01 != 0).map(Opll::samples);
         let custom_vol = self.fm_volume != 100 || self.psg_volume != 100;
+
+        if fm.is_none() {
+            if psg_on && !custom_vol {
+                self.direct_psg = true;
+                return;
+            }
+            let pairs = self.bus.psg.samples().as_chunks::<2>().0;
+            if !psg_on {
+                self.mixed.resize(pairs.len() * 2, 0);
+                return;
+            }
+            let psg_vol = i32::from(self.psg_volume);
+            for pair in pairs {
+                for &side in pair {
+                    let psg = i32::from(side) * psg_vol / 100;
+                    self.mixed.push(psg.clamp(i16::MIN.into(), i16::MAX.into()) as i16);
+                }
+            }
+            return;
+        }
+
+        let fm = fm.expect("checked above");
         let fm_vol = i32::from(self.fm_volume);
         let psg_vol = i32::from(self.psg_volume);
-        for (at, pair) in self.bus.psg.samples().as_chunks::<2>().0.iter().enumerate() {
-            let mut fm = fm.map_or(0, |fm| {
-                let time = at as u64 * DIVIDER;
-                let (index, part) = ((time / FM_DIVIDER) as usize, (time % FM_DIVIDER) as i64);
-                let a = i64::from(fm.get(index).copied().unwrap_or(0));
-                let b = i64::from(fm.get(index + 1).copied().unwrap_or(a as i16));
-                ((a + (b - a) * part / FM_DIVIDER as i64) * FM_GAIN) as i32
-            });
+        let mut index = 0usize;
+        let mut part = 0u64;
+        for pair in self.bus.psg.samples().as_chunks::<2>().0 {
+            let a = i64::from(fm.get(index).copied().unwrap_or(0));
+            let b = i64::from(fm.get(index + 1).copied().unwrap_or(a as i16));
+            let mut fm_sample =
+                ((a + (b - a) * (part as i64) / FM_DIVIDER as i64) * FM_GAIN) as i32;
+            part += DIVIDER;
+            while part >= FM_DIVIDER {
+                part -= FM_DIVIDER;
+                index += 1;
+            }
             if custom_vol {
-                fm = fm * fm_vol / 100;
+                fm_sample = fm_sample * fm_vol / 100;
             }
             for &side in pair {
                 let mut psg = if psg_on { i32::from(side) } else { 0 };
                 if custom_vol {
                     psg = psg * psg_vol / 100;
                 }
-                self.mixed.push((psg + fm).clamp(i16::MIN.into(), i16::MAX.into()) as i16);
+                self.mixed.push((psg + fm_sample).clamp(i16::MIN.into(), i16::MAX.into()) as i16);
             }
         }
     }
@@ -390,7 +420,12 @@ impl Machine {
     /// The sound of the last frame: left and right in turn.
     #[must_use]
     pub fn sound(&self) -> &[i16] {
-        &self.mixed
+        if self.direct_psg {
+            let s = self.bus.psg.samples();
+            &s[..s.len() & !1]
+        } else {
+            &self.mixed
+        }
     }
 
     /// Samples of sound a second, for each side: the master clock over 15, over [`DIVIDER`].
@@ -456,6 +491,10 @@ impl Machine {
 
 impl Stateful for Machine {
     fn state(&mut self, io: &mut StateIo) {
+        if io.loading() {
+            self.direct_psg = false;
+            self.mixed.clear();
+        }
         io.section(*b"MSCO", 1, |io, _| {
             self.cpu.state(io);
             self.bus.state(io);
@@ -492,5 +531,34 @@ mod tests {
         assert_eq!(Console::for_file(Some(GgExport), Some(false)), Console::GameGear);
         assert_eq!(Console::for_file(Some(GgJapan), None), Console::GameGearJapan);
         assert_eq!(Console::for_file(Some(SmsExport), None), Console::MasterSystem2);
+    }
+
+    #[test]
+    fn bresenham_fm_stepping_matches_exact_division_over_full_frame() {
+        let mut index = 0usize;
+        let mut part = 0u64;
+        for at in 0..2000u64 {
+            let time = at * DIVIDER;
+            assert_eq!(index, (time / FM_DIVIDER) as usize, "at={at}");
+            assert_eq!(part, time % FM_DIVIDER, "at={at}");
+            part += DIVIDER;
+            while part >= FM_DIVIDER {
+                part -= FM_DIVIDER;
+                index += 1;
+            }
+        }
+    }
+
+    #[test]
+    fn fm_off_mix_returns_psg_samples_directly_and_resets_on_load_state() {
+        let mut machine = Machine::load(&[0; 0x8000], &Settings::default()).expect("loads");
+        machine.run_frame([0, 0]);
+        assert!(machine.direct_psg);
+        assert_eq!(machine.sound(), machine.bus.psg.samples());
+
+        let state = machine.save_state();
+        machine.load_state(&state).expect("reloads");
+        assert!(!machine.direct_psg);
+        assert!(machine.sound().is_empty());
     }
 }
