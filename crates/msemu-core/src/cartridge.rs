@@ -98,6 +98,8 @@ pub struct Cartridge {
     windows: [Source; 6],
     /// Whether bit 6 of a Janggun bank was set: reads from that window have their bits reversed.
     reversed: [bool; 6],
+    /// Whether any window currently reverses read bits (fast gate for non-Janggun cartridges).
+    has_reversed: bool,
     pub(crate) ram: Vec<u8>,
     /// Whether the game has ever turned its RAM on: only then is it kept as a save.
     pub(crate) ram_used: bool,
@@ -133,14 +135,22 @@ impl Cartridge {
         } else {
             Mapper::Sega
         });
+        let mask = file.len().next_power_of_two() - 1;
+        // Pad to at least max(mask + 1, 0x400) with $FF so Sega's fixed 1 KB vector reads and
+        // power-of-two masked ROM reads never need fallback bounds checks.
+        let padded_len = (mask + 1).max(0x400);
+        let mut rom = Vec::with_capacity(padded_len);
+        rom.extend_from_slice(file);
+        rom.resize(padded_len, 0xFF);
         let mut cartridge = Self {
-            rom: file.to_vec(),
-            mask: file.len().next_power_of_two() - 1,
+            rom,
+            mask,
             mapper,
             guessed: forced.is_none() && table.is_none() && !codemasters,
             registers: [0; 6],
             windows: [Source::Rom(0); 6],
             reversed: [false; 6],
+            has_reversed: false,
             ram: vec![0; RAM_SIZE],
             ram_used: false,
             made: made(file),
@@ -242,24 +252,24 @@ impl Cartridge {
             }
         }
         self.windows = slots;
+        self.has_reversed = self.reversed.iter().any(|&r| r);
     }
 
     /// A read from $0000 to $BFFF.
+    #[inline]
     #[must_use]
     pub fn read(&self, address: u16) -> u8 {
         let at = usize::from(address);
         // Sega's mapper keeps the first 1 KB as bank 0, for the Z80's vectors.
         if self.mapper == Mapper::Sega && at < 0x400 {
-            return self.rom.get(at).copied().unwrap_or(0xFF);
+            return self.rom[at];
         }
         let window = at >> 13;
         let value = match self.windows[window] {
-            Source::Rom(from) => self.rom.get((from + (at & 0x1FFF)) & self.mask).copied(),
-            Source::Ram(from) => Some(self.ram[(from + (at & 0x1FFF)) % RAM_SIZE]),
+            Source::Rom(from) => self.rom[(from + (at & 0x1FFF)) & self.mask],
+            Source::Ram(from) => self.ram[(from + (at & 0x1FFF)) & (RAM_SIZE - 1)],
         };
-        // A ROM that is not a power of two has nothing above it (guess: the pull-up's $FF).
-        let value = value.unwrap_or(0xFF);
-        if self.reversed[window] { value.reverse_bits() } else { value }
+        if self.has_reversed && self.reversed[window] { value.reverse_bits() } else { value }
     }
 
     /// A write from $0000 to $BFFF: to RAM where it is, or to a mapper's register.
@@ -278,7 +288,7 @@ impl Cartridge {
             }
         }
         if let Source::Ram(from) = self.windows[at >> 13] {
-            self.ram[(from + (at & 0x1FFF)) % RAM_SIZE] = value;
+            self.ram[(from + (at & 0x1FFF)) & (RAM_SIZE - 1)] = value;
             self.ram_used = true;
             return;
         }
@@ -445,5 +455,33 @@ mod tests {
         assert_eq!(Cartridge::load(&rom).unwrap().made(), Some(Made::GgExport));
         rom[0x7FFF] = 0x4C;
         assert_eq!(Cartridge::load(&rom).unwrap().made(), Some(Made::SmsExport));
+    }
+
+    #[test]
+    fn non_power_of_two_and_tiny_roms_pad_with_ff_and_keep_sha1() {
+        let raw = vec![0x42u8; 3 * 0x4000];
+        let want_sha1 = sha1_smol::Sha1::from(&raw).digest().to_string();
+        let mut cart = Cartridge::load(&raw).unwrap();
+        assert_eq!(cart.sha1(), want_sha1);
+        cart.write_high(0xFFFF, 3);
+        assert_eq!(cart.read(0x8000), 0xFF);
+
+        let tiny = vec![0x12, 0x34, 0x56];
+        let cart_tiny = Cartridge::load(&tiny).unwrap();
+        assert_eq!(cart_tiny.read(0), 0x12);
+        assert_eq!(cart_tiny.read(2), 0x56);
+        assert_eq!(cart_tiny.read(3), 0xFF);
+        assert_eq!(cart_tiny.read(0x3FF), 0xFF);
+    }
+
+    #[test]
+    fn janggun_bit_reversal_flag_tracks_reversed_windows() {
+        let mut rom = banks(8);
+        rom[0x8000] = 0b1011_0001;
+        let mut cart = Cartridge::load_with_mapper(&rom, Some(Mapper::Janggun)).unwrap();
+        cart.write(0x4000, 0x44); // 8 KB bank 4 (offset 0x8000) with bit 6 reverse
+        assert_eq!(cart.read(0x4000), 0b1000_1101);
+        cart.write(0x4000, 0x04);
+        assert_eq!(cart.read(0x4000), 0b1011_0001);
     }
 }
