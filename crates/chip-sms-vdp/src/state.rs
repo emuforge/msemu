@@ -22,6 +22,13 @@ impl Stateful for Vdp {
     /// Saving does not catch up: the same moment gives the same state only after
     /// [`Vdp::run_to`].
     fn state(&mut self, io: &mut StateIo) {
+        // Writes that wait for the drawing are not saved: a save puts them in memory first, by
+        // drawing up to the last of them, and a load drops them.
+        if io.loading() {
+            self.queue = crate::Writes::default();
+        } else if let Some(last) = self.queue.last_time() {
+            self.catch_up(last);
+        }
         io.section(*b"SVDP", VERSION, |io, _| {
             let mut kind = [self.model as u8, u8::from(self.video == Video::Pal)];
             kind.state(io);
@@ -59,6 +66,9 @@ impl Stateful for Vdp {
                 columns,
                 sprites,
                 hits,
+                sprites_dirty: _,
+                // Empty here: flushed on save, cleared on load above.
+                queue: _,
                 drawing,
                 finished: _,
                 shown_kind,
@@ -105,6 +115,7 @@ impl Stateful for Vdp {
                     io.fail("the VDP has values that it cannot have");
                     return;
                 }
+                self.sprites_dirty = self.sprites.iter().any(|&s| s != 0) || self.hits != [0; 4];
                 self.place();
                 self.make_shown();
             }

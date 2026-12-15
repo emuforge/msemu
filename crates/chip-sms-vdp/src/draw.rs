@@ -133,7 +133,7 @@ impl Vdp {
         let shown = self.regs[1] & 0x40 != 0;
         let picture = self.line < active;
         if picture && shown {
-            self.fetch(a, b, mode);
+            self.fetch(a, b, mode, active);
         }
         // A collision is flagged `COLLISION_DELAY` dots after its dot is drawn (FluBBa's VDP Test,
         // "Spr col correct HC"), not while the display is off ("No disp, no spr col"), but also on
@@ -165,7 +165,7 @@ impl Vdp {
     /// fine scroll, 8 apart (each 8 dots before it shows); the TMS9918A's graphics modes the same
     /// without scroll, and its text modes' 40 characters from dot 23, 6 apart (guess, as for the
     /// module).
-    fn fetch(&mut self, a: u16, b: u16, mode: Mode) {
+    fn fetch(&mut self, a: u16, b: u16, mode: Mode, active: u16) {
         let (base, step, count) = match mode {
             Mode::Mode4 => (15 + u16::from(self.scroll_x & 7), 8, 32),
             m if m.is_text() => (FIRST_PIXEL, 6, 40),
@@ -173,16 +173,19 @@ impl Vdp {
         };
         let first_at = |d: u16| if d <= base { 0 } else { (d - base).div_ceil(step) };
         let (lo, hi) = (first_at(a), first_at(b).min(count));
-        for k in lo..hi {
-            if mode == Mode::Mode4 {
-                self.fetch_mode4(usize::from(k));
-            } else {
+        if lo >= hi {
+            return;
+        }
+        if mode == Mode::Mode4 {
+            self.fetch_mode4_range(usize::from(lo), usize::from(hi), active);
+        } else {
+            for k in lo..hi {
                 self.fetch_tms(usize::from(k), mode);
             }
         }
     }
 
-    /// Reads mode 4's column `k` (0 the first one drawn) of this line.
+    /// Reads mode 4's columns `lo..hi` (0 the first one drawn) of this line.
     ///
     /// - The scroll (MacDonald, section 9): X's top five bits count columns back from 32, so the
     ///   first column drawn is `32 - (X >> 3)`, and each after it the next, round from 31 to 0. Y
@@ -199,42 +202,64 @@ impl Vdp {
     ///   On the 315-5124, register 3's bits 7 to 0 are ANDed with address bits 13 to 6 for planes
     ///   0 and 1, and register 4's bits 2 to 0 with bits 13 to 11 for planes 2 and 3 ("VDP
     ///   Registers" page; MacDonald only says that they "should be set").
-    fn fetch_mode4(&mut self, k: usize) {
+    fn fetch_mode4_range(&mut self, lo: usize, hi: usize, active: u16) {
         let r = self.regs;
-        let (_, active) = self.mode();
-        let column = (k as u16 + 32 - u16::from(self.scroll_x >> 3)) & 31;
-        let scroll = if r[0] & 0x80 != 0 && k >= 24 { 0 } else { u16::from(self.scroll_y) };
-        let (y, name) = if active == 192 {
-            let scroll = if scroll >= 224 { scroll - 224 } else { scroll };
-            let y = (self.line + scroll) % 224;
-            let mut name = (u16::from(r[2] & 0x0E) << 10) | ((y >> 3) << 6) | (column << 1);
-            if self.model == Model::Sms1 && r[2] & 1 == 0 {
-                name &= !0x400;
-            }
-            (y, name)
+        let sms1 = self.model == Model::Sms1;
+        let scroll_col = 32 - u16::from(self.scroll_x >> 3);
+        let lock_right = r[0] & 0x80 != 0;
+        let scroll_y = u16::from(self.scroll_y);
+
+        let (y_scrolled, row_base_scrolled, y_locked, row_base_locked) = if active == 192 {
+            let sy = if scroll_y >= 224 { scroll_y - 224 } else { scroll_y };
+            // `self.line < 192` and `sy < 224`, so `self.line + sy < 416 < 448`.
+            let sum = self.line + sy;
+            let y_s = if sum >= 224 { sum - 224 } else { sum };
+            let y_l = self.line;
+            let nt_base = u16::from(r[2] & 0x0E) << 10;
+            let nt_mask = if sms1 && r[2] & 1 == 0 { !0x400 } else { 0x3FFF };
+            (
+                y_s,
+                (nt_base | ((y_s >> 3) << 6)) & nt_mask,
+                y_l,
+                (nt_base | ((y_l >> 3) << 6)) & nt_mask,
+            )
         } else {
-            let y = (self.line + scroll) & 0xFF;
-            (y, (u16::from(r[2] & 0x0C) << 10) + 0x700 + ((y >> 3) << 6) + (column << 1))
+            let y_s = (self.line + scroll_y) & 0xFF;
+            let y_l = self.line & 0xFF;
+            let nt_base = (u16::from(r[2] & 0x0C) << 10) + 0x700;
+            (y_s, nt_base + ((y_s >> 3) << 6), y_l, nt_base + ((y_l >> 3) << 6))
         };
-        let word = u16::from(self.vram[usize::from(name)])
-            | (u16::from(self.vram[usize::from(name | 1)]) << 8);
-        let row = if word & 0x400 != 0 { 7 - (y & 7) } else { y & 7 };
-        let address = ((word & 0x1FF) << 5) | (row << 2);
-        let mut planes = [0; 4];
-        for (p, plane) in planes.iter_mut().enumerate() {
-            let mut a = address | p as u16;
-            if self.model == Model::Sms1 {
-                a &= if p < 2 {
-                    (u16::from(r[3]) << 6) | 0x3F
-                } else {
-                    (u16::from(r[4] & 7) << 11) | 0x7FF
-                };
+
+        let sms1_mask01 = (u16::from(r[3]) << 6) | 0x3F;
+        let sms1_mask23 = (u16::from(r[4] & 7) << 11) | 0x7FF;
+        let vram = &*self.vram;
+
+        for (offset, dst) in self.columns[lo..hi].iter_mut().enumerate() {
+            let k = lo + offset;
+            let column = (k as u16 + scroll_col) & 31;
+            let (y, row_base) = if lock_right && k >= 24 {
+                (y_locked, row_base_locked)
+            } else {
+                (y_scrolled, row_base_scrolled)
+            };
+            let name = usize::from(row_base + (column << 1));
+            let word = u16::from(vram[name]) | (u16::from(vram[name | 1]) << 8);
+            let row = if word & 0x400 != 0 { 7 - (y & 7) } else { y & 7 };
+            let address = ((word & 0x1FF) << 5) | (row << 2);
+            let mut planes = if sms1 {
+                let a01 = usize::from(address & sms1_mask01);
+                let a23 = usize::from(address & sms1_mask23);
+                [vram[a01], vram[a01 | 1], vram[a23 | 2], vram[a23 | 3]]
+            } else {
+                let a = usize::from(address);
+                [vram[a], vram[a + 1], vram[a + 2], vram[a + 3]]
+            };
+            if word & 0x200 != 0 {
+                planes = planes.map(u8::reverse_bits);
             }
-            let v = self.vram[usize::from(a)];
-            *plane = if word & 0x200 != 0 { v.reverse_bits() } else { v };
+            let attr = ((word >> 11) & 1) as u8 | ((((word >> 12) & 1) as u8) << 1);
+            *dst = Column { planes, attr };
         }
-        let attr = ((word >> 11) & 1) as u8 | ((((word >> 12) & 1) as u8) << 1);
-        self.columns[k] = Column { planes, attr };
     }
 
     /// Reads TI's mode's column (or character) `k` of this line.
@@ -315,12 +340,14 @@ impl Vdp {
     fn draw_mode4(&mut self, x0: usize, x1: usize, row: usize, backdrop: u16) {
         let fine = usize::from(self.scroll_x & 7);
         let mask = if self.regs[0] & 0x20 != 0 && self.model != Model::GameGear { 8 } else { 0 };
+        let spr_pal = &self.cram[16..32];
+        let line_has_sprites = self.sprites_dirty;
         // Left of the first column: the masked dots, and those that the fine scroll leaves.
         let left = mask.max(fine).min(x1);
         for x in x0..left {
-            let sprite = usize::from(self.sprites[x]);
+            let sprite = if line_has_sprites { usize::from(self.sprites[x] & 0x0F) } else { 0 };
             self.drawing[row + x] =
-                if x >= mask && sprite != 0 { self.cram[16 + sprite] } else { backdrop };
+                if x >= mask && sprite != 0 { spr_pal[sprite] } else { backdrop };
         }
         // Then a column at a time: the colour numbers of its 8 dots from the planes at once
         // (`forge_planar`), and the sprites looked at only where the column has any.
@@ -329,26 +356,56 @@ impl Vdp {
             let start = (x - fine) & 7;
             let end = (start + (x1 - x)).min(8);
             let c = self.columns[(x - fine) >> 3];
-            let indexes = forge_planar::planes4(c.planes);
+            let dots = forge_planar::planes4(c.planes).to_le_bytes();
             let palette = &self.cram[usize::from(c.attr & 1) * 16..][..16];
-            let out = &mut self.drawing[row + x..row + x + (end - start)];
-            let sprites = &self.sprites[x..x + (end - start)];
-            if sprites.iter().all(|&s| s == 0) {
-                for (i, dot) in out.iter_mut().enumerate() {
-                    *dot = palette[usize::from((indexes >> (8 * (start + i))) as u8)];
+
+            if start == 0 && end == 8 {
+                let out = &mut self.drawing[row + x..row + x + 8];
+                let col_sprites: [u8; 8] = if line_has_sprites {
+                    self.sprites[x..x + 8].try_into().expect("8-dot column")
+                } else {
+                    [0; 8]
+                };
+                if u64::from_ne_bytes(col_sprites) == 0 {
+                    for i in 0..8 {
+                        out[i] = palette[usize::from(dots[i] & 0x0F)];
+                    }
+                } else {
+                    let priority = c.attr & 2 != 0;
+                    for i in 0..8 {
+                        let index = dots[i] & 0x0F;
+                        let sprite = col_sprites[i];
+                        out[i] = if sprite != 0 && !(priority && index != 0) {
+                            spr_pal[usize::from(sprite & 0x0F)]
+                        } else {
+                            palette[usize::from(index)]
+                        };
+                    }
                 }
+                x += 8;
             } else {
-                let priority = c.attr & 2 != 0;
-                for (i, (dot, &sprite)) in out.iter_mut().zip(sprites).enumerate() {
-                    let index = (indexes >> (8 * (start + i))) as u8;
-                    *dot = if sprite != 0 && !(priority && index != 0) {
-                        self.cram[16 + usize::from(sprite)]
-                    } else {
-                        palette[usize::from(index)]
-                    };
+                let len = end - start;
+                let out = &mut self.drawing[row + x..row + x + len];
+                let sprites = &self.sprites[x..x + len];
+                if !line_has_sprites || sprites.iter().all(|&s| s == 0) {
+                    for (dot, &index) in out.iter_mut().zip(&dots[start..end]) {
+                        *dot = palette[usize::from(index & 0x0F)];
+                    }
+                } else {
+                    let priority = c.attr & 2 != 0;
+                    for ((dot, &index), &sprite) in
+                        out.iter_mut().zip(&dots[start..end]).zip(sprites)
+                    {
+                        let index = index & 0x0F;
+                        *dot = if sprite != 0 && !(priority && index != 0) {
+                            spr_pal[usize::from(sprite & 0x0F)]
+                        } else {
+                            palette[usize::from(index)]
+                        };
+                    }
                 }
+                x += len;
             }
-            x += end - start;
         }
     }
 
@@ -432,11 +489,20 @@ impl Vdp {
         let next = (self.line + 1) % lines;
         let (mode, active) = self.mode();
         let v = timing::v_counter(self.video == Video::Pal, active, next);
-        self.sprites = [0; WIDTH];
-        self.hits = [0; 4];
+        if self.sprites_dirty {
+            self.sprites = [0; WIDTH];
+            self.hits = [0; 4];
+            self.sprites_dirty = false;
+        }
         let counts = next < active;
         match mode {
-            Mode::Mode4 => self.sprites_mode4(v, active, counts),
+            Mode::Mode4 => {
+                if self.no_sprite_limit {
+                    self.sprites_mode4::<64>(v, active, counts);
+                } else {
+                    self.sprites_mode4::<8>(v, active, counts);
+                }
+            }
             m if m.is_text() => {}
             _ => self.sprites_tms(v, counts),
         }
@@ -464,15 +530,14 @@ impl Vdp {
     /// - Each starts at its horizontal position, 8 dots to the left with register 0's bit 3, and
     ///   does not go round at either side. The first sprite in the table with a dot of a colour other
     ///   than 0 shows, and two such dots on one place are a collision.
-    fn sprites_mode4(&mut self, v: u8, active: u16, counts: bool) {
+    fn sprites_mode4<const LIMIT: usize>(&mut self, v: u8, active: u16, counts: bool) {
         let r = self.regs;
         let sms1 = self.model == Model::Sms1;
         let tall = r[1] & 2 != 0;
         let zoom = r[1] & 1 != 0;
         let height: u8 = (if tall { 16 } else { 8 }) << u8::from(zoom);
         let base = u16::from(r[5] & 0x7E) << 7;
-        let mut found = [(0u8, 0u8); 64];
-        let limit = if self.no_sprite_limit { 64 } else { 8 };
+        let mut found = [(0u8, 0u8); LIMIT];
         let mut count = 0;
         for i in 0..64u16 {
             let y = self.vram[usize::from(base | i)];
@@ -481,7 +546,7 @@ impl Vdp {
             }
             let row = v.wrapping_sub(y).wrapping_sub(1);
             if row < height {
-                if count == limit {
+                if count == LIMIT {
                     if counts {
                         self.overflow_pending = true;
                     }
@@ -490,6 +555,9 @@ impl Vdp {
                 found[count] = (i as u8, row);
                 count += 1;
             }
+        }
+        if count == 0 {
+            return;
         }
         let pairs = if sms1 && r[5] & 1 == 0 { !0x80 } else { 0x3FFF };
         let tiles = u16::from(r[6] & 4) << 11;
@@ -504,24 +572,41 @@ impl Vdp {
             if tall {
                 tile &= 0xFE;
             }
-            let a = (tiles | (tile << 5) | (u16::from(row) << 2)) & tile_mask & 0x3FFF;
-            let planes = [0, 1, 2, 3].map(|p| self.vram[usize::from(a | p)]);
-            let wide = u8::from(zoom && (!sms1 || j + 4 < count));
+            let a = usize::from((tiles | (tile << 5) | (u16::from(row) << 2)) & tile_mask & 0x3FFF);
+            let planes = [self.vram[a], self.vram[a | 1], self.vram[a | 2], self.vram[a | 3]];
+            if planes == [0; 4] {
+                continue;
+            }
+            let wide = zoom && (!sms1 || j + 4 < count);
             let start = i16::from(x) - shift;
-            for dot in 0..(8i16 << wide) {
-                let sx = start + dot;
-                if !(0..WIDTH as i16).contains(&sx) {
-                    continue;
+            let width = if wide { 16i16 } else { 8 };
+            if start + width <= 0 || start >= WIDTH as i16 {
+                continue;
+            }
+            let dots = forge_planar::planes4(planes).to_le_bytes();
+            let lo = (-start).max(0) as usize;
+            let hi = (WIDTH as i16 - start).min(width) as usize;
+            if !wide {
+                for (dot, &colour) in dots[lo..hi].iter().enumerate() {
+                    if colour != 0 {
+                        self.put_sprite_dot(
+                            &mut present,
+                            (start + (lo + dot) as i16) as usize,
+                            colour,
+                        );
+                    }
                 }
-                let bit = 7 - (dot >> wide);
-                let colour = ((planes[0] >> bit) & 1)
-                    | (((planes[1] >> bit) & 1) << 1)
-                    | (((planes[2] >> bit) & 1) << 2)
-                    | (((planes[3] >> bit) & 1) << 3);
-                if colour != 0 {
-                    self.put_sprite_dot(&mut present, sx as usize, colour);
+            } else {
+                for dot in lo..hi {
+                    let colour = dots[dot >> 1];
+                    if colour != 0 {
+                        self.put_sprite_dot(&mut present, (start + dot as i16) as usize, colour);
+                    }
                 }
             }
+        }
+        if present != [0; 4] {
+            self.sprites_dirty = true;
         }
     }
 
@@ -599,6 +684,9 @@ impl Vdp {
                 }
                 self.put_sprite_dot(&mut present, sx as usize, tag & 15);
             }
+        }
+        if present != [0; 4] {
+            self.sprites_dirty = true;
         }
     }
 

@@ -9,6 +9,8 @@ use common::*;
 fn a_data_write_goes_to_the_address_which_then_counts_up() {
     let mut rig = Rig::new(Model::Sms2, Video::Ntsc);
     rig.write(0x1234, &[1, 2, 3]);
+    // Queued writes go into VRAM when drawing reaches their times.
+    rig.vdp.run_to(rig.t);
     assert_eq!(&rig.vdp.vram()[0x1234..0x1237], &[1, 2, 3]);
     assert_eq!(rig.vdp.address(), 0x1237);
 }
@@ -17,6 +19,7 @@ fn a_data_write_goes_to_the_address_which_then_counts_up() {
 fn the_address_wraps_from_3fff_to_0() {
     let mut rig = Rig::new(Model::Sms1, Video::Ntsc);
     rig.write(0x3FFF, &[7, 8]);
+    rig.vdp.run_to(rig.t);
     assert_eq!(rig.vdp.vram()[0x3FFF], 7);
     assert_eq!(rig.vdp.vram()[0], 8);
 }
@@ -58,6 +61,7 @@ fn the_first_control_byte_sets_the_low_address_at_once_and_keeps_the_code() {
     rig.control(0x40);
     // A data write ends the pair; the address is $1140 and the code still a VRAM write.
     rig.vdp.write_data(0x99, rig.t);
+    rig.vdp.run_to(rig.t);
     assert_eq!(rig.vdp.vram()[0x1140], 0x99);
 }
 
@@ -146,4 +150,34 @@ fn the_status_read_clears_its_flags_and_gives_them_once() {
     rig.t = rig.line_start(200);
     assert_eq!(rig.status() & 0x80, 0x80);
     assert_eq!(rig.status() & 0x80, 0);
+}
+
+#[test]
+fn queued_vram_and_cram_bursts_overflow_read_back_and_flush_on_savestate() {
+    use forge_state::{StateIo, Stateful};
+
+    // Burst > 128 bytes (exceeding queue capacity) and read back before explicit run_to.
+    let mut rig = Rig::new(Model::Sms2, Video::Ntsc);
+    let data: Vec<u8> = (0..200u8).map(|i| i.wrapping_mul(7).wrapping_add(3)).collect();
+    rig.write(0x0500, &data);
+    assert_eq!(rig.read(0x0500, data.len()), data);
+
+    // Overwrite a queued address before flushing and confirm read-ahead sees latest queued value.
+    rig.write(0x0510, &[0xAA]);
+    rig.write(0x0510, &[0x55]);
+    assert_eq!(rig.read(0x0510, 1), vec![0x55]);
+
+    // Saving state flushes queued writes so reloading preserves them.
+    rig.write(0x0600, &[0xDE, 0xAD]);
+    rig.cram(0x03, &[0x2A]);
+    let mut save_io = StateIo::save();
+    rig.vdp.state(&mut save_io);
+    let bytes = save_io.into_bytes();
+
+    let mut restored = chip_sms_vdp::Vdp::new(Model::Sms2, Video::Ntsc);
+    let mut load_io = StateIo::load(bytes);
+    restored.state(&mut load_io);
+    assert!(load_io.failed().is_none());
+    assert_eq!(&restored.vram()[0x0600..0x0602], &[0xDE, 0xAD]);
+    assert_eq!(restored.cram()[3], chip_sms_vdp::sms_colour(0x2A));
 }

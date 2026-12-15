@@ -100,6 +100,90 @@ pub(crate) const SHOWN_FULL: u8 = 0;
 pub(crate) const SHOWN_WINDOW: u8 = 1;
 pub(crate) const SHOWN_SHRUNK: u8 = 2;
 
+/// Bit 15 of [`Write::target`] selects CRAM (`0..32`) instead of VRAM (`0..0x4000`).
+const TARGET_CRAM: u16 = 0x8000;
+
+/// A queued CPU write to VRAM or CRAM and the VDP clock at which it takes effect.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct Write {
+    pub time: u64,
+    pub target: u16,
+    pub value: u16,
+}
+
+/// CPU VRAM/CRAM writes waiting for the drawing to reach their times, oldest first.
+#[derive(Clone, Debug)]
+pub(crate) struct Writes {
+    items: [Write; 128],
+    head: usize,
+    len: usize,
+    vram_count: u16,
+}
+
+impl Default for Writes {
+    fn default() -> Self {
+        Self { items: [Write::default(); 128], head: 0, len: 0, vram_count: 0 }
+    }
+}
+
+impl Writes {
+    #[inline(always)]
+    fn is_full(&self) -> bool {
+        self.len == self.items.len()
+    }
+
+    #[inline(always)]
+    pub(crate) fn is_empty(&self) -> bool {
+        self.head == self.len
+    }
+
+    #[inline(always)]
+    fn push(&mut self, write: Write) {
+        self.items[self.len] = write;
+        self.len += 1;
+        if write.target & TARGET_CRAM == 0 {
+            self.vram_count += 1;
+        }
+    }
+
+    #[inline(always)]
+    fn first(&self) -> Option<Write> {
+        (!self.is_empty()).then(|| self.items[self.head])
+    }
+
+    #[inline(always)]
+    fn pop(&mut self) {
+        let w = self.items[self.head];
+        if w.target & TARGET_CRAM == 0 {
+            self.vram_count -= 1;
+        }
+        self.head += 1;
+        if self.head == self.len {
+            self.head = 0;
+            self.len = 0;
+        }
+    }
+
+    pub(crate) fn last_time(&self) -> Option<u64> {
+        (!self.is_empty()).then(|| self.items[self.len - 1].time)
+    }
+
+    fn last_vram(&self, address: u16) -> Option<u8> {
+        if self.vram_count == 0 {
+            return None;
+        }
+        self.items[self.head..self.len]
+            .iter()
+            .rev()
+            .find(|w| w.target == address)
+            .map(|w| w.value as u8)
+    }
+
+    fn iter(&self) -> impl Iterator<Item = &Write> {
+        self.items[self.head..self.len].iter()
+    }
+}
+
 /// A VDP with its video memory and colour RAM.
 #[derive(Clone, Debug)]
 pub struct Vdp {
@@ -151,6 +235,10 @@ pub struct Vdp {
     pub(crate) sprites: [u8; WIDTH],
     /// Where two sprites have a dot on this line, a bit for each of the 256.
     pub(crate) hits: [u64; 4],
+    /// Whether `sprites` or `hits` has any non-zero entry for the current line (not serialized).
+    pub(crate) sprites_dirty: bool,
+    /// Queued VRAM/CRAM writes not yet reached by drawing (flushed on save, cleared on load).
+    pub(crate) queue: Writes,
     /// The picture being drawn, 256 dots a row.
     pub(crate) drawing: Box<[u16; WIDTH * MAX_HEIGHT]>,
     /// The last finished one, as [`Vdp::picture`] gives it.
@@ -206,6 +294,8 @@ impl Vdp {
             columns: [Column::default(); 40],
             sprites: [0; WIDTH],
             hits: [0; 4],
+            sprites_dirty: false,
+            queue: Writes::default(),
             drawing: picture(),
             finished: picture(),
             shown_kind: if gg { SHOWN_WINDOW } else { SHOWN_FULL },
@@ -285,24 +375,39 @@ impl Vdp {
     /// immediately"). MacDonald's section 15 found some lost on a 315-5246 when written too fast;
     /// that is not done (no document says when).
     pub fn write_data(&mut self, value: u8, at: u64) {
-        self.catch_up(at);
         self.second = false;
         self.buffer = value;
-        if self.code == 3 {
+        let write = if self.code == 3 {
             if self.gg_mode() {
                 if self.address & 1 == 0 {
                     self.cram_latch = value;
+                    None
                 } else {
-                    let entry = usize::from((self.address >> 1) & 31);
-                    self.cram[entry] = (u16::from(value & 0x0F) << 8) | u16::from(self.cram_latch);
+                    let entry = (self.address >> 1) & 31;
+                    let colour = (u16::from(value & 0x0F) << 8) | u16::from(self.cram_latch);
+                    Some(Write { time: at, target: TARGET_CRAM | entry, value: colour })
                 }
             } else {
-                self.cram[usize::from(self.address & 31)] = sms_colour(value);
+                let entry = self.address & 31;
+                Some(Write { time: at, target: TARGET_CRAM | entry, value: sms_colour(value) })
             }
         } else {
-            self.vram[usize::from(self.address)] = value;
-        }
+            Some(Write { time: at, target: self.address, value: u16::from(value) })
+        };
         self.address = (self.address + 1) & 0x3FFF;
+        let Some(write) = write else {
+            return;
+        };
+        if self.queue.is_empty() && write.time <= self.time {
+            self.apply_write(write);
+            return;
+        }
+        if self.queue.is_full() {
+            self.catch_up(at);
+            self.apply_write(write);
+            return;
+        }
+        self.queue.push(write);
     }
 
     /// A write to the control port.
@@ -315,7 +420,6 @@ impl Vdp {
     /// second byte do nothing). The read is made at once (no document gives a delay for these
     /// chips).
     pub fn write_control(&mut self, value: u8, at: u64) {
-        self.catch_up(at);
         if !self.second {
             self.address = (self.address & 0x3F00) | u16::from(value);
             self.second = true;
@@ -326,13 +430,15 @@ impl Vdp {
         self.code = value >> 6;
         match self.code {
             0 => {
-                self.buffer = self.vram[usize::from(self.address)];
+                self.buffer = self.peek_vram(self.address);
                 self.address = (self.address + 1) & 0x3FFF;
             }
             2 => {
                 let number = usize::from(value & 0x0F);
-                if number < REGISTERS {
-                    self.regs[number] = self.address as u8;
+                let reg_val = self.address as u8;
+                if number < REGISTERS && self.regs[number] != reg_val {
+                    self.catch_up(at);
+                    self.regs[number] = reg_val;
                 }
             }
             _ => {}
@@ -343,12 +449,29 @@ impl Vdp {
     /// into it and counts the address up, whatever the code (MacDonald, section 3; FluBBa's VDP
     /// Test, "Read after code3 wr"). It ends a half-written control pair.
     pub fn read_data(&mut self, at: u64) -> u8 {
-        self.catch_up(at);
+        let _ = at;
         self.second = false;
         let value = self.buffer;
-        self.buffer = self.vram[usize::from(self.address)];
+        self.buffer = self.peek_vram(self.address);
         self.address = (self.address + 1) & 0x3FFF;
         value
+    }
+
+    #[inline(always)]
+    fn apply_write(&mut self, write: Write) {
+        if write.target & TARGET_CRAM != 0 {
+            self.cram[usize::from(write.target & 31)] = write.value;
+        } else {
+            self.vram[usize::from(write.target)] = write.value as u8;
+        }
+    }
+
+    #[inline(always)]
+    fn peek_vram(&self, address: u16) -> u8 {
+        if let Some(val) = self.queue.last_vram(address) {
+            return val;
+        }
+        self.vram[usize::from(address)]
     }
 
     /// A read of the control port: the status, which clears its flags and the interrupts.
@@ -525,7 +648,8 @@ impl Vdp {
         Picture { pixels: &self.drawing[..WIDTH * height], width: WIDTH, height }
     }
 
-    /// The video memory (for debuggers and tests).
+    /// The video memory (for debuggers and tests). The CPU's latest writes are in it after
+    /// [`Vdp::run_to`] to its time.
     #[must_use]
     pub fn vram(&self) -> &[u8; VRAM_SIZE] {
         &self.vram
@@ -534,7 +658,13 @@ impl Vdp {
     /// The 32 colours of colour RAM as `0x0BGR`: 0 to 15 the background's, 16 to 31 the sprites'.
     #[must_use]
     pub fn cram(&self) -> [u16; 32] {
-        self.cram
+        let mut out = self.cram;
+        for w in self.queue.iter() {
+            if w.target & TARGET_CRAM != 0 {
+                out[usize::from(w.target & 31)] = w.value;
+            }
+        }
+        out
     }
 
     /// Registers 0 to 10, as written.
@@ -572,12 +702,30 @@ impl Vdp {
         timing::mode(self.model == Model::Sms1, self.regs[0], self.regs[1])
     }
 
-    /// Draws every dot that starts before `at`.
-    fn catch_up(&mut self, at: u64) {
+    /// Draws every dot that starts before `at`, applying queued VRAM/CRAM writes at their times.
+    pub(crate) fn catch_up(&mut self, at: u64) {
         while self.time < at {
-            let dots = (at - self.time).div_ceil(2);
-            let end = (u64::from(self.dot) + dots).min(u64::from(DOTS)) as u16;
-            self.run_span(end);
+            while let Some(write) = self.queue.first()
+                && write.time <= self.time
+            {
+                self.queue.pop();
+                self.apply_write(write);
+            }
+            let limit = match self.queue.first() {
+                Some(write) if write.time < at => write.time,
+                _ => at,
+            };
+            if self.time < limit {
+                let dots = (limit - self.time).div_ceil(2);
+                let end = (u64::from(self.dot) + dots).min(u64::from(DOTS)) as u16;
+                self.run_span(end);
+            }
+        }
+        while let Some(write) = self.queue.first()
+            && write.time <= self.time
+        {
+            self.queue.pop();
+            self.apply_write(write);
         }
     }
 
