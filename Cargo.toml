@@ -17,14 +17,14 @@ publish = false
 
 [workspace.dependencies]
 # How all state is saved. A pinned commit: forge is not changed from here, and a newer one is a change of this hash.
-forge-state = { git = "https://github.com/emuforge/forge", rev = "4f4866e2e187eb2cc2034e2e0168a51b2cdcac38" }
+forge-state = { git = "https://github.com/emuforge/forge", rev = "b70174f32f262a86980924cce6dbfa5cb117ac57" }
 # The chips that know no console, in forge.
-forge-sn76489 = { git = "https://github.com/emuforge/forge", rev = "4f4866e2e187eb2cc2034e2e0168a51b2cdcac38" }
-forge-z80 = { git = "https://github.com/emuforge/forge", rev = "4f4866e2e187eb2cc2034e2e0168a51b2cdcac38" }
-forge-planar = { git = "https://github.com/emuforge/forge", rev = "4f4866e2e187eb2cc2034e2e0168a51b2cdcac38" }
-forge-ym2413 = { git = "https://github.com/emuforge/forge", rev = "4f4866e2e187eb2cc2034e2e0168a51b2cdcac38" }
+forge-sn76489 = { git = "https://github.com/emuforge/forge", rev = "b70174f32f262a86980924cce6dbfa5cb117ac57" }
+forge-z80 = { git = "https://github.com/emuforge/forge", rev = "b70174f32f262a86980924cce6dbfa5cb117ac57" }
+forge-planar = { git = "https://github.com/emuforge/forge", rev = "b70174f32f262a86980924cce6dbfa5cb117ac57" }
+forge-ym2413 = { git = "https://github.com/emuforge/forge", rev = "b70174f32f262a86980924cce6dbfa5cb117ac57" }
 # The YM2413's built-in instruments: the part that is ported (ATTRIBUTION.md).
-forge-opll-patches = { git = "https://github.com/emuforge/forge", rev = "4f4866e2e187eb2cc2034e2e0168a51b2cdcac38" }
+forge-opll-patches = { git = "https://github.com/emuforge/forge", rev = "b70174f32f262a86980924cce6dbfa5cb117ac57" }
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
