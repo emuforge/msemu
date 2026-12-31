@@ -6,7 +6,7 @@ You need the Rust toolchain that `rust-toolchain.toml` names.
 cargo build --release
 cargo test --workspace
 tools/check.sh          # everything CI runs; before every push
-tools/check.sh clippy   # only one of its parts: format, clippy, tests, licenses or markdown
+tools/check.sh clippy   # only one of its parts: format, clippy, tests, bins, licenses or markdown
 ```
 
 `tools/check.sh` also needs two tools:
@@ -33,7 +33,7 @@ which console it is for ([the consoles](hw/consoles.md#auto)). The menu's "Conso
 another, and "Port 1" and "Port 2" under the controls say what is plugged in.
 
 **The libretro / `forge-c` core** (`apps/msemu-libretro`) dual-exports both the libretro API
-(`retro_*`) and the emuforge C API (`emuforge_*` v0.2). The standalone app installs the libretro
+(`retro_*`) and emuforge's `forge-c` C ABI (`emuforge_*`). The standalone app installs the libretro
 library and its `.info` file into a front end's cores folder:
 
 ```sh

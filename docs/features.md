@@ -9,7 +9,7 @@ is *done*, *started*, *planned*, *to be surveyed*, or *not for this console* wit
 
 | Feature | State |
 |---|---|
-| Standalone app, `--control`, `--core`, `forge-c` C API (v0.2), libretro core, and WebAssembly core | done: standalone (`apps/msemu`), dual-export libretro + `forge-c` (`apps/msemu-libretro`), and zero-import Wasm (`apps/msemu-wasm`) are published on CI releases ([Releasing](releasing.md)) |
+| Standalone app, `--control`, `--core`, `forge-c` C API, libretro core, and WebAssembly core | done: standalone (`apps/msemu`), dual-export libretro + `forge-c` (`apps/msemu-libretro`), and zero-import Wasm (`apps/msemu-wasm`) are published on CI releases ([Releasing](releasing.md)) |
 | Open games from file picker or command line | done: `.sms`, `.gg`, or `.zip` archives |
 | Shared `forge-app` menu overlay: pause, savestates, controls, settings, reset, quit | done |
 | Window, fullscreen, aspect ratio, integer scaling, VSync, FPS display, screenshots | done |

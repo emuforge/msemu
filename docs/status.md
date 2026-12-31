@@ -26,7 +26,7 @@ says what comes next. What individual games do belongs in the
 | App | Crate | State |
 |---|---|---|
 | Standalone app | `apps/msemu` | Implemented on `forge-app`: Linux (x86-64/arm64, glibc/musl), macOS (universal), iOS (arm64), Windows (x86-64), Android (arm64); overlay menu, 2 players, mouse/stick pointing devices, 10 savestate slots, `--control`, `--core`, and default-built extras ([Using msemu](using.md)) |
-| Libretro and `forge-c` core | `apps/msemu-libretro` | Implemented: single `cdylib` dual-exporting libretro (`retro_*`) and emuforge C API (`emuforge_*` v0.2) with embedded icon, controller layout/SVG assets, and game identification |
+| Libretro and `forge-c` core | `apps/msemu-libretro` | Implemented: single `cdylib` dual-exporting libretro (`retro_*`) and emuforge `forge-c` C ABI (`emuforge_*`) with embedded icon, controller layout/SVG assets, and game identification |
 | WebAssembly core | `apps/msemu-wasm` | Implemented on `forge-wasm`: zero-import `wasm32` module with JS/TS bindings and native `.zip` / `.sms` / `.gg` loading |
 | Developer CLI | `apps/msemu-dev` | Implemented: headless `run`, `shot`, `verify`, `core`, and `reload` commands for testing and build-to-build comparison |
 | Compatibility lab | `apps/msemu-lab` | Implemented on `forge-sweep`: unattended sweeps, playtesting sessions (`play`), determinism/savestate checks (`steady`), and result packing |
