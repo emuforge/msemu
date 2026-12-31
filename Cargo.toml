@@ -6,7 +6,7 @@ members = ["crates/*", "apps/*"]
 exclude = ["extras"]
 
 [workspace.package]
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 rust-version = "1.90"
 license = "MPL-2.0"
@@ -17,14 +17,14 @@ publish = false
 
 [workspace.dependencies]
 # How all state is saved. A pinned commit: forge is not changed from here, and a newer one is a change of this hash.
-forge-state = { git = "https://github.com/emuforge/forge", rev = "b70174f32f262a86980924cce6dbfa5cb117ac57" }
+forge-state = { git = "https://github.com/emuforge/forge", rev = "33bd5a57d62f05f54b1b2bb4fcf227d4aa98e0d8" }
 # The chips that know no console, in forge.
-forge-sn76489 = { git = "https://github.com/emuforge/forge", rev = "b70174f32f262a86980924cce6dbfa5cb117ac57" }
-forge-z80 = { git = "https://github.com/emuforge/forge", rev = "b70174f32f262a86980924cce6dbfa5cb117ac57" }
-forge-planar = { git = "https://github.com/emuforge/forge", rev = "b70174f32f262a86980924cce6dbfa5cb117ac57" }
-forge-ym2413 = { git = "https://github.com/emuforge/forge", rev = "b70174f32f262a86980924cce6dbfa5cb117ac57" }
+forge-sn76489 = { git = "https://github.com/emuforge/forge", rev = "33bd5a57d62f05f54b1b2bb4fcf227d4aa98e0d8" }
+forge-z80 = { git = "https://github.com/emuforge/forge", rev = "33bd5a57d62f05f54b1b2bb4fcf227d4aa98e0d8" }
+forge-planar = { git = "https://github.com/emuforge/forge", rev = "33bd5a57d62f05f54b1b2bb4fcf227d4aa98e0d8" }
+forge-ym2413 = { git = "https://github.com/emuforge/forge", rev = "33bd5a57d62f05f54b1b2bb4fcf227d4aa98e0d8" }
 # The YM2413's built-in instruments: the part that is ported (ATTRIBUTION.md).
-forge-opll-patches = { git = "https://github.com/emuforge/forge", rev = "b70174f32f262a86980924cce6dbfa5cb117ac57" }
+forge-opll-patches = { git = "https://github.com/emuforge/forge", rev = "33bd5a57d62f05f54b1b2bb4fcf227d4aa98e0d8" }
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

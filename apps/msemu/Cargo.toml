@@ -38,8 +38,8 @@ audio_mix = []
 [dependencies]
 # A pinned commit: forge is not changed from here, and a newer one is a change of this hash. The
 # same commit as forge-state's in the workspace.
-forge-app = { git = "https://github.com/emuforge/forge", rev = "b70174f32f262a86980924cce6dbfa5cb117ac57" }
-forge-extra-lcd = { git = "https://github.com/emuforge/forge", rev = "b70174f32f262a86980924cce6dbfa5cb117ac57", optional = true }
-forge-extra-ntsc = { git = "https://github.com/emuforge/forge", rev = "b70174f32f262a86980924cce6dbfa5cb117ac57", optional = true }
-forge-extra-overscan = { git = "https://github.com/emuforge/forge", rev = "b70174f32f262a86980924cce6dbfa5cb117ac57", optional = true }
+forge-app = { git = "https://github.com/emuforge/forge", rev = "33bd5a57d62f05f54b1b2bb4fcf227d4aa98e0d8" }
+forge-extra-lcd = { git = "https://github.com/emuforge/forge", rev = "33bd5a57d62f05f54b1b2bb4fcf227d4aa98e0d8", optional = true }
+forge-extra-ntsc = { git = "https://github.com/emuforge/forge", rev = "33bd5a57d62f05f54b1b2bb4fcf227d4aa98e0d8", optional = true }
+forge-extra-overscan = { git = "https://github.com/emuforge/forge", rev = "33bd5a57d62f05f54b1b2bb4fcf227d4aa98e0d8", optional = true }
 msemu-core = { path = "../../crates/msemu-core" }
